@@ -1,5 +1,5 @@
 @extends('layouts.app', ['active' => 'pos'])
-@section('title', 'Kasir (Takeaway)')
+@section('title', 'Kasir POS')
 
 @section('content')
 @php
@@ -9,6 +9,12 @@
         'price' => $m->price,
     ])->values();
 @endphp
+
+<div class="draft-bar" id="draftBar">
+    <span class="draft-bar-title">Multi-Order:</span>
+    <button type="button" class="draft-tab active" id="btnNewDraft">+ Pesanan Baru</button>
+    <div id="draftTabs" style="display:flex;gap:8px;flex-wrap:wrap"></div>
+</div>
 
 <div class="pos">
     <section class="pos-menu">
@@ -63,44 +69,95 @@
     </section>
 
     <section class="pos-order card" id="order">
-        <div class="seg">
-            <button type="button" class="active">Takeaway (Tanpa Dine-in)</button>
+        <div class="seg" id="types">
+            <button type="button" class="active" data-type="takeaway">Takeaway</button>
+            <button type="button" data-type="delivery">Delivery</button>
         </div>
 
         <div class="fields">
             <div class="row2">
                 <label>Nama pelanggan
-                    <input id="f_name" placeholder="opsional">
+                    <input id="f_name" placeholder="mis. Ibu Sari / Order WA">
                 </label>
                 <label>No. HP / WA
-                    <input id="f_phone" inputmode="tel" placeholder="08… (opsional)">
+                    <input id="f_phone" inputmode="tel" placeholder="08…">
                 </label>
             </div>
-            <label>Jadwal ambil (opsional — kosongkan jika ambil langsung)
-                <input id="f_pickup" type="datetime-local">
-            </label>
+
+            <div data-show="takeaway">
+                <label>Jadwal ambil (opsional — kosongkan jika langsung)
+                    <input id="f_pickup" type="datetime-local">
+                </label>
+            </div>
+
+            <div data-show="delivery" hidden>
+                <label>Alamat pengiriman
+                    <input id="f_address" placeholder="Jalan, RT/RW, patokan rumah">
+                </label>
+                <div class="row2" style="margin-top:10px">
+                    <label>Jarak (km)
+                        <input id="f_km" type="number" min="0" step="0.1" value="0">
+                    </label>
+                    <div class="ongkir-box">
+                        <small>Ongkir Otomatis</small>
+                        <b id="ongkirLbl">Gratis</b>
+                        <small class="muted">
+                            Gratis ≤ {{ $settings->get('ongkir_free_km', '2') }} km ·
+                            {{ \App\Support\Format::rupiah((int) $settings->get('ongkir_rate', '2000')) }}/km
+                        </small>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="cart" id="cart">
-            <p class="empty">Klik menu untuk menambahkan pesanan Takeaway.</p>
+            <p class="empty">Klik menu untuk menambahkan pesanan.</p>
         </div>
 
         <div class="totals">
             <div><span>Subtotal</span><b id="tSub">Rp 0</b></div>
+            <div data-show="delivery" hidden><span>Ongkir</span><b id="tShip">Gratis</b></div>
             <div class="grand"><span>Total</span><b id="tTotal">Rp 0</b></div>
         </div>
 
         <div class="pay">
-            <div class="row2">
-                <label>Uang diterima (Cash)
-                    <input id="f_paid" type="number" min="0" step="500" inputmode="numeric" placeholder="0">
-                </label>
-                <div class="ongkir-box">
-                    <small>Kembalian</small>
-                    <b id="changeLbl">Rp 0</b>
-                </div>
+            <div class="seg seg-sm" id="pays">
+                <button type="button" class="active" data-pay="cash">Cash</button>
+                <button type="button" data-pay="qris">QRIS</button>
+                <button type="button" data-pay="transfer">Transfer</button>
             </div>
-            <div class="quick" id="quick"></div>
+
+            <div data-pay-show="cash">
+                <div class="row2">
+                    <label>Uang diterima
+                        <input id="f_paid" type="number" min="0" step="500" inputmode="numeric" placeholder="0">
+                    </label>
+                    <div class="ongkir-box">
+                        <small>Kembalian</small>
+                        <b id="changeLbl">Rp 0</b>
+                    </div>
+                </div>
+                <div class="quick" id="quick"></div>
+            </div>
+
+            <div data-pay-show="qris" hidden class="pay-info">
+                @if ($qrisUrl)
+                    <img src="{{ $qrisUrl }}" class="qris" alt="QRIS Statis">
+                @else
+                    <p class="muted small">
+                        Gambar QRIS statis belum diunggah
+                        @if (auth()->user()->isAdmin())
+                            — atur di <a href="{{ route('settings.index') }}">Pengaturan</a>
+                        @endif.
+                    </p>
+                @endif
+                <p class="small">Pastikan pembayaran QRIS sudah masuk sebelum menekan Bayar &amp; Print.</p>
+            </div>
+
+            <div data-pay-show="transfer" hidden class="pay-info">
+                <pre class="bank">{{ $settings->get('bank_info', 'Belum ada info rekening') }}</pre>
+                <p class="small">Cek bukti/mutasi transfer sebelum menekan Bayar &amp; Print.</p>
+            </div>
         </div>
 
         <label class="note-lbl">Catatan
@@ -109,6 +166,7 @@
 
         <div class="actions">
             <button class="btn btn-ghost" id="btnReset" type="button">Reset</button>
+            <button class="btn btn-primary" id="btnDraft" type="button" disabled>Simpan Draft</button>
             <button class="btn btn-accent btn-lg" id="btnPay" type="button" disabled>Bayar &amp; Print</button>
         </div>
     </section>
@@ -124,7 +182,12 @@
 <script>
 window.DIMPOS = {
     menus: @json($menuJson),
+    drafts: @json($drafts),
+    freeKm: {{ (float) $settings->get('ongkir_free_km', '2') }},
+    rate: {{ (int) $settings->get('ongkir_rate', '2000') }},
     orderUrl: @json(route('pos.orders.store')),
+    draftUrl: @json(route('pos.drafts.save')),
+    draftDeleteBase: @json(url('/pos/drafts')),
     csrf: @json(csrf_token())
 };
 </script>

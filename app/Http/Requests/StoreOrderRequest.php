@@ -14,12 +14,15 @@ class StoreOrderRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'order_type' => ['required', 'in:takeaway'],
-            'payment_method' => ['required', 'in:cash'],
+            'draft_id' => ['nullable', 'integer', 'exists:orders,id'],
+            'order_type' => ['required', 'in:takeaway,delivery'],
+            'payment_method' => ['required', 'in:cash,qris,transfer'],
             'customer_name' => ['nullable', 'string', 'max:100'],
             'customer_phone' => ['nullable', 'string', 'max:30'],
+            'address' => ['nullable', 'required_if:order_type,delivery', 'string', 'max:255'],
+            'distance_km' => ['nullable', 'numeric', 'min:0', 'max:200'],
             'pickup_time' => ['nullable', 'date'],
-            'paid_amount' => ['required', 'integer', 'min:0'],
+            'paid_amount' => ['nullable', 'integer', 'min:0'],
             'note' => ['nullable', 'string', 'max:255'],
             'items' => ['required', 'array', 'min:1'],
             'items.*.id' => ['required', 'integer', 'exists:menus,id'],
