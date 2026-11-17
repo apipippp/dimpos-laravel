@@ -5,15 +5,25 @@
   var byId = {};
   D.menus.forEach(function (m) { byId[m.id] = m; });
 
+  var drafts = Array.isArray(D.drafts) ? D.drafts.slice() : [];
+  var activeDraftId = null;
   var cart = {};
   var order = [];
+  var type = 'takeaway';
+  var pay = 'cash';
   var activeCat = '';
 
   function rp(n) { return 'Rp ' + Math.round(n).toLocaleString('id-ID'); }
-  function subtotal() { return order.reduce(function (s, id) { return s + byId[id].price * cart[id]; }, 0); }
-  function total() { return subtotal(); }
+  function ongkir(km) {
+    km = Math.max(0, parseFloat(km) || 0);
+    return km <= D.freeKm ? 0 : Math.ceil(km - D.freeKm) * D.rate;
+  }
+  function subtotal() { return order.reduce(function (s, id) { return s + (byId[id] ? byId[id].price * cart[id] : 0); }, 0); }
+  function ship() { return type === 'delivery' ? ongkir($('#f_km').value) : 0; }
+  function total() { return subtotal() + ship(); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
 
+  /* ---------- Filter menu ---------- */
   function filter() {
     var q = $('#q').value.trim().toLowerCase();
     $$('.menu-card').forEach(function (c) {
@@ -31,6 +41,88 @@
     });
   });
 
+  /* ---------- Multi-Order Draft Queue ---------- */
+  function renderDraftTabs() {
+    $('#btnNewDraft').classList.toggle('active', activeDraftId === null);
+    var box = $('#draftTabs');
+    box.innerHTML = drafts.map(function (d) {
+      var isAct = activeDraftId === d.id;
+      var badge = d.order_type === 'delivery' ? 'DLV' : 'TA';
+      return '<button type="button" class="draft-tab' + (isAct ? ' active' : '') + '" data-draft-id="' + d.id + '">' +
+        '<span>' + esc(d.draft_label || d.code) + '</span>' +
+        '<small>' + badge + ' · ' + d.item_count + ' item · ' + rp(d.total) + '</small>' +
+        '<span class="draft-del" data-del-draft="' + d.id + '" title="Hapus draft">&times;</span>' +
+        '</button>';
+    }).join('');
+  }
+
+  function clearFormToFresh() {
+    activeDraftId = null;
+    cart = {};
+    order = [];
+    setOrderType('takeaway');
+    setPayment('cash');
+    ['#f_name', '#f_phone', '#f_address', '#f_pickup', '#f_paid', '#f_note'].forEach(function (s) { $(s).value = ''; });
+    $('#f_km').value = 0;
+    renderDraftTabs();
+    render();
+  }
+
+  function loadDraft(draftId) {
+    var d = drafts.find(function (x) { return x.id === draftId; });
+    if (!d) return;
+    activeDraftId = d.id;
+    cart = {};
+    order = [];
+    (d.items || []).forEach(function (it) {
+      if (byId[it.id] && it.qty > 0) {
+        cart[it.id] = it.qty;
+        order.push(it.id);
+      }
+    });
+    setOrderType(d.order_type === 'delivery' ? 'delivery' : 'takeaway');
+    setPayment(['cash', 'qris', 'transfer'].indexOf(d.payment_method) >= 0 ? d.payment_method : 'cash');
+    $('#f_name').value = d.customer_name || '';
+    $('#f_phone').value = d.customer_phone || '';
+    $('#f_address').value = d.address || '';
+    $('#f_km').value = d.distance_km || 0;
+    $('#f_pickup').value = d.pickup_time || '';
+    $('#f_paid').value = d.paid_amount > 0 ? d.paid_amount : '';
+    $('#f_note').value = d.note || '';
+    renderDraftTabs();
+    render();
+  }
+
+  $('#btnNewDraft').addEventListener('click', clearFormToFresh);
+
+  $('#draftTabs').addEventListener('click', function (ev) {
+    var del = ev.target.closest('[data-del-draft]');
+    if (del) {
+      ev.stopPropagation();
+      var delId = parseInt(del.dataset.delDraft, 10);
+      if (!confirm('Hapus draft antrean ini?')) return;
+      fetch(D.draftDeleteBase + '/' + delId, {
+        method: 'DELETE',
+        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': D.csrf }
+      })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+          if (!res.ok) throw new Error(res.error || 'Gagal menghapus draft');
+          drafts = drafts.filter(function (x) { return x.id !== delId; });
+          if (activeDraftId === delId) clearFormToFresh();
+          else renderDraftTabs();
+        })
+        .catch(function (err) { alert(err.message); });
+      return;
+    }
+
+    var tab = ev.target.closest('[data-draft-id]');
+    if (tab) {
+      loadDraft(parseInt(tab.dataset.draftId, 10));
+    }
+  });
+
+  /* ---------- Keranjang ---------- */
   function add(id, d) {
     if (!byId[id]) return;
     if (!cart[id]) { cart[id] = 0; order.push(id); }
@@ -51,7 +143,7 @@
   function render() {
     var box = $('#cart');
     if (!order.length) {
-      box.innerHTML = '<p class="empty">Klik menu untuk menambahkan pesanan Takeaway.</p>';
+      box.innerHTML = '<p class="empty">Klik menu untuk menambahkan pesanan.</p>';
     } else {
       box.innerHTML = order.map(function (id) {
         var m = byId[id];
@@ -69,12 +161,19 @@
       c.classList.toggle('picked', q > 0);
     });
 
+    var sh = ship();
+    $('#ongkirLbl').textContent = sh ? rp(sh) : 'Gratis';
     $('#tSub').textContent = rp(subtotal());
+    $('#tShip').textContent = sh ? rp(sh) : 'Gratis';
     $('#tTotal').textContent = rp(total());
+
     var n = order.reduce(function (s, id) { return s + cart[id]; }, 0);
     $('#fab').hidden = !n;
     $('#fabN').textContent = n + ' item · lihat pesanan';
     $('#fabT').textContent = rp(total());
+    $('#btnDraft').disabled = !order.length;
+    $('#btnDraft').textContent = activeDraftId ? 'Update Draft' : 'Simpan Draft';
+
     quick();
     change();
   }
@@ -91,6 +190,35 @@
     var id = parseInt(i.dataset.id, 10);
     var v = Math.max(0, parseInt(i.value, 10) || 0);
     add(id, v - (cart[id] || 0));
+  });
+
+  /* ---------- Tipe pesanan (Takeaway / Delivery) ---------- */
+  function setOrderType(newType) {
+    type = newType;
+    $$('#types button').forEach(function (x) { x.classList.toggle('active', x.dataset.type === type); });
+    $$('[data-show]').forEach(function (el) { el.hidden = el.dataset.show.split(' ').indexOf(type) < 0; });
+  }
+
+  $$('#types button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setOrderType(b.dataset.type);
+      render();
+    });
+  });
+  $('#f_km').addEventListener('input', render);
+
+  /* ---------- Pembayaran (Cash / QRIS / Transfer) ---------- */
+  function setPayment(newPay) {
+    pay = newPay;
+    $$('#pays button').forEach(function (x) { x.classList.toggle('active', x.dataset.pay === pay); });
+    $$('[data-pay-show]').forEach(function (el) { el.hidden = el.dataset.payShow !== pay; });
+  }
+
+  $$('#pays button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      setPayment(b.dataset.pay);
+      change();
+    });
   });
 
   function quick() {
@@ -119,49 +247,83 @@
   function change() {
     var t = total(), paid = parseInt($('#f_paid').value, 10) || 0, ch = paid - t;
     var lbl = $('#changeLbl');
-    lbl.textContent = paid ? (ch >= 0 ? rp(ch) : 'Kurang ' + rp(-ch)) : 'Rp 0';
-    lbl.classList.toggle('neg', paid > 0 && ch < 0);
-    $('#btnPay').disabled = !order.length || paid < t;
+    lbl.textContent = pay !== 'cash' ? '-' : (paid ? (ch >= 0 ? rp(ch) : 'Kurang ' + rp(-ch)) : 'Rp 0');
+    lbl.classList.toggle('neg', pay === 'cash' && paid > 0 && ch < 0);
+    $('#btnPay').disabled = !order.length || (pay === 'cash' && paid < t);
   }
 
-  $('#btnReset').addEventListener('click', function () {
-    if (order.length && !confirm('Kosongkan pesanan ini?')) return;
-    cart = {};
-    order = [];
-    ['#f_name', '#f_phone', '#f_pickup', '#f_paid', '#f_note'].forEach(function (s) { $(s).value = ''; });
-    render();
-  });
-
-  $('#btnPay').addEventListener('click', function () {
-    var btn = this;
-    btn.disabled = true;
-    btn.textContent = 'Menyimpan…';
-    var body = {
-      order_type: 'takeaway',
-      payment_method: 'cash',
+  function buildPayload() {
+    return {
+      draft_id: activeDraftId,
+      order_type: type,
+      payment_method: pay,
       customer_name: $('#f_name').value,
       customer_phone: $('#f_phone').value,
+      address: $('#f_address').value,
+      distance_km: parseFloat($('#f_km').value) || 0,
       pickup_time: $('#f_pickup').value || null,
-      paid_amount: parseInt($('#f_paid').value, 10) || 0,
+      paid_amount: pay === 'cash' ? (parseInt($('#f_paid').value, 10) || 0) : total(),
       note: $('#f_note').value,
       items: order.map(function (id) { return { id: id, qty: cart[id] }; })
     };
-    fetch(D.orderUrl, {
+  }
+
+  /* ---------- Simpan Draft Multi-Order ---------- */
+  $('#btnDraft').addEventListener('click', function () {
+    var btn = this;
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan…';
+    fetch(D.draftUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json',
-        'X-CSRF-TOKEN': D.csrf
-      },
-      body: JSON.stringify(body)
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': D.csrf },
+      body: JSON.stringify(buildPayload())
     })
-      .then(function (r) { return r.json().then(function (data) { return { status: r.status, data: data }; }); })
+      .then(function (r) { return r.json(); })
       .then(function (res) {
-        if (!res.data.ok) {
-          var firstErr = res.data.errors ? Object.values(res.data.errors)[0][0] : (res.data.error || res.data.message || 'Gagal menyimpan');
+        if (!res.ok) {
+          var firstErr = res.errors ? Object.values(res.errors)[0][0] : (res.error || res.message || 'Gagal menyimpan draft');
           throw new Error(firstErr);
         }
-        location.href = res.data.receipt_url;
+        var saved = res.draft;
+        var idx = drafts.findIndex(function (x) { return x.id === saved.id; });
+        if (idx >= 0) drafts[idx] = saved;
+        else drafts.unshift(saved);
+        clearFormToFresh();
+      })
+      .catch(function (err) {
+        alert(err.message);
+        render();
+      });
+  });
+
+  /* ---------- Reset ---------- */
+  $('#btnReset').addEventListener('click', function () {
+    if (order.length && !confirm('Kosongkan form pesanan saat ini?')) return;
+    clearFormToFresh();
+  });
+
+  /* ---------- Bayar & Print ---------- */
+  $('#btnPay').addEventListener('click', function () {
+    var btn = this;
+    if (type === 'delivery' && !$('#f_address').value.trim()) {
+      alert('Alamat pengiriman wajib diisi untuk Delivery.');
+      $('#f_address').focus();
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = 'Menyimpan…';
+    fetch(D.orderUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': D.csrf },
+      body: JSON.stringify(buildPayload())
+    })
+      .then(function (r) { return r.json(); })
+      .then(function (res) {
+        if (!res.ok) {
+          var firstErr = res.errors ? Object.values(res.errors)[0][0] : (res.error || res.message || 'Gagal menyimpan transaksi');
+          throw new Error(firstErr);
+        }
+        location.href = res.receipt_url;
       })
       .catch(function (err) {
         alert(err.message);
@@ -170,5 +332,6 @@
       });
   });
 
+  renderDraftTabs();
   render();
 })();

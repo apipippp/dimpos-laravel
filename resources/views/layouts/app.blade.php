@@ -3,7 +3,11 @@
     $active = $active ?? '';
     $nav = [
         ['route' => 'pos.index', 'key' => 'pos', 'label' => 'Kasir', 'admin' => false, 'icon' => '<path d="M3 5h18v4H3zM5 9v10h14V9M9 13h6"/>'],
+        ['route' => 'orders.index', 'key' => 'orders', 'label' => 'Log & Antrean', 'admin' => false, 'icon' => '<path d="M7 3h10l2 3v15l-3-2-2 2-2-2-2 2-2-2-3 2V6z"/><path d="M9 9h6M9 13h6"/>'],
+        ['route' => 'reports.index', 'key' => 'reports', 'label' => 'Laporan Harian', 'admin' => false, 'icon' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>'],
         ['route' => 'menus.index', 'key' => 'menus', 'label' => 'Menu & Kategori', 'admin' => true, 'icon' => '<circle cx="12" cy="13" r="8"/><path d="M4 13h16M8 5c1-2 7-2 8 0"/>'],
+        ['route' => 'backup.index', 'key' => 'backup', 'label' => 'Backup Database', 'admin' => true, 'icon' => '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/>'],
+        ['route' => 'settings.index', 'key' => 'settings', 'label' => 'Pengaturan', 'admin' => true, 'icon' => '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'],
     ];
 @endphp
 <!doctype html>
