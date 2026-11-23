@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\MenuController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PosController;
 use App\Http\Controllers\ReceiptController;
+use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingController;
 use Illuminate\Support\Facades\Route;
 
@@ -33,7 +35,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/transaksi', [OrderController::class, 'index'])->name('orders.index');
     Route::patch('/transaksi/{order}/status', [OrderController::class, 'updateStatus'])->name('orders.status');
 
-    // Khusus Admin: CRUD Kategori & Menu, Pengaturan & Pengguna
+    // Increment 3: Laporan Harian & Ekspor Resmi PDF
+    Route::get('/laporan', [ReportController::class, 'index'])->name('reports.index');
+    Route::get('/laporan/pdf', [ReportController::class, 'exportPdf'])->name('reports.pdf');
+
+    // Khusus Admin: CRUD Kategori & Menu, Backup SQL, Pengaturan & Pengguna
     Route::middleware('role:admin')->group(function () {
         Route::get('/menu', [MenuController::class, 'index'])->name('menus.index');
         Route::post('/menu', [MenuController::class, 'store'])->name('menus.store');
@@ -44,6 +50,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/kategori', [CategoryController::class, 'store'])->name('categories.store');
         Route::put('/kategori/{category}', [CategoryController::class, 'update'])->name('categories.update');
         Route::delete('/kategori/{category}', [CategoryController::class, 'destroy'])->name('categories.destroy');
+
+        Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
+        Route::post('/backup/download', [BackupController::class, 'download'])->name('backup.download');
 
         Route::get('/pengaturan', [SettingController::class, 'index'])->name('settings.index');
         Route::put('/pengaturan', [SettingController::class, 'update'])->name('settings.update');
