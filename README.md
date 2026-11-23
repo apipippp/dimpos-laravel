@@ -1,58 +1,63 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# DimPOS — Sistem POS Dimsum Store (Laravel)
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+**Order Fast, Close Smart** · untuk **Cemil.Land** (Kelompok 2 — Manajemen Proyek, Teknik Komputer UNSOED)
 
-## About Laravel
+Aplikasi kasir berbasis web lokal (*standalone/localhost*) menggunakan **Laravel 13 + Blade Templating**, **DomPDF** (`barryvdh/laravel-dompdf`), dan **ESC/POS** (`mike42/escpos-php`). Dibangun mengikuti metodologi **SDLC Incremental** dalam 3 siklus rilis yang tercatat pada riwayat branch dan tag Git.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Peta Rilis SDLC Incremental
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+| Siklus | Branch / Tag | Ruang Lingkup |
+|---|---|---|
+| **Increment 1** | `increment-1` / `v1.0-increment-1` | Core POS & Takeaway: Autentikasi (`admin` & `kasir`), CRUD Kategori & Produk (gambar + status stok), transaksi **Takeaway** (tanpa Dine-in) dengan nomor antrean harian, struk thermal 58/80 mm (Browser, ESC/POS, PDF). |
+| **Increment 2** | `increment-2` / `v2.0-increment-2` | Delivery & Multi-Order: Jalur **Delivery** + kalkulasi ongkir otomatis berdasarkan jarak, **Multi-Order** (simpan draft & ganti antrean beberapa pelanggan secara paralel), metode bayar **Cash, QRIS statis, Transfer Bank**, Log & Status Pesanan (`Baru → Diproses → Siap Ambil/Antar → Selesai / Batal`), Pengaturan toko/printer/pengguna. |
+| **Increment 3** | `increment-3` / `v3.0-increment-3` | Laporan & Backup: Laporan harian (omset, % vs kemarin, tren 7 hari, menu terlaris, rekap tipe & pembayaran), **Ekspor Laporan Resmi PDF** (`barryvdh/laravel-dompdf`), dan **Backup Database `.sql`** lokal. |
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Akun Default (Seeder)
 
-## Learning Laravel
+- **Admin (akses penuh):** username `admin`, password `admin123`
+- **Kasir (Kasir, Log & Antrean, Laporan):** username `kasir`, password `kasir123`
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Segera ganti password default di menu **Pengaturan** sebelum dipakai operasional toko.
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Cara Menjalankan di Localhost (Laragon / XAMPP)
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Opsi A — Langsung Jalan dengan SQLite (Default)
+```bash
+composer install
+php artisan key:generate
+php artisan storage:link
+php artisan migrate:fresh --seed
+php artisan serve
+```
+Buka `http://127.0.0.1:8000` di browser PC kasir.
 
-## Agentic Development
+### Opsi B — Menggunakan MySQL / MariaDB (Laragon / XAMPP)
+1. Buat database bernama `dimpos` di phpMyAdmin / HeidiSQL.
+2. Ubah konfigurasi database pada file `.env`:
+   ```env
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=dimpos
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+3. Jalankan migrasi dan seeder:
+   ```bash
+   php artisan migrate:fresh --seed
+   php artisan serve
+   ```
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+## Konfigurasi Printer Thermal 58 mm / 80 mm
+
+1. **Browser Print (default):** klik **Print Browser** di halaman struk (mendukung Chrome `--kiosk-printing`).
+2. **ESC/POS Langsung (`mike42/escpos-php`):** buka menu **Pengaturan → Printer Thermal ESC/POS**:
+   - Pilih **ESC/POS Windows Shared Printer** dan isi nama share printer (contoh: `POS-58`), atau
+   - Pilih **ESC/POS Network (IP:Port)** dan isi alamat printer (contoh: `192.168.1.50:9100`).
+3. **Unduh Struk PDF:** tersedia langsung di halaman struk melalui DomPDF.
+
+## Pengujian Otomatis
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+php artisan test
 ```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
