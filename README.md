@@ -1,39 +1,152 @@
-# DimPOS — Sistem POS Dimsum Store (Laravel)
+# DimPOS — Sistem POS Dimsum Store (Laravel 13)
 
-**Order Fast, Close Smart** · untuk **Cemil.Land** (Kelompok 2 — Manajemen Proyek, Teknik Komputer UNSOED)
+**Order Fast, Close Smart** · Mitra: **Cemil.Land** (Kelompok 2 — Mata Kuliah Manajemen Proyek, Program Studi Teknik Komputer, Universitas Jenderal Soedirman)
 
-Aplikasi kasir berbasis web lokal (*standalone/localhost*) menggunakan **Laravel 13 + Blade Templating**, **DomPDF** (`barryvdh/laravel-dompdf`), dan **ESC/POS** (`mike42/escpos-php`). Dibangun mengikuti metodologi **SDLC Incremental** dalam 3 siklus rilis yang tercatat pada riwayat branch dan tag Git.
+DimPOS adalah aplikasi Point of Sale (POS) berbasis web lokal (*standalone / localhost*) yang dirancang khusus untuk **sisi kasir internal toko dimsum** tanpa memerlukan koneksi internet. Sistem ini dibangun menggunakan **Laravel 13 + Blade Templating** dengan metodologi **SDLC Incremental** dalam 3 siklus rilis terpisah (`increment-1`, `increment-2`, `increment-3`).
 
-## Peta Rilis SDLC Incremental
+---
 
-| Siklus | Branch / Tag | Ruang Lingkup |
+## 1. Spesifikasi Sistem
+
+### A. Spesifikasi Perangkat Lunak (Software)
+| Komponen | Teknologi / Versi | Keterangan |
 |---|---|---|
-| **Increment 1** | `increment-1` / `v1.0-increment-1` | Core POS & Takeaway: Autentikasi (`admin` & `kasir`), CRUD Kategori & Produk (gambar + status stok), transaksi **Takeaway** (tanpa Dine-in) dengan nomor antrean harian, struk thermal 58/80 mm (Browser, ESC/POS, PDF). |
-| **Increment 2** | `increment-2` / `v2.0-increment-2` | Delivery & Multi-Order: Jalur **Delivery** + kalkulasi ongkir otomatis berdasarkan jarak, **Multi-Order** (simpan draft & ganti antrean beberapa pelanggan secara paralel), metode bayar **Cash, QRIS statis, Transfer Bank**, Log & Status Pesanan (`Baru → Diproses → Siap Ambil/Antar → Selesai / Batal`), Pengaturan toko/printer/pengguna. |
-| **Increment 3** | `increment-3` / `v3.0-increment-3` | Laporan & Backup: Laporan harian (omset, % vs kemarin, tren 7 hari, menu terlaris, rekap tipe & pembayaran), **Ekspor Laporan Resmi PDF** (`barryvdh/laravel-dompdf`), dan **Backup Database `.sql`** lokal. |
+| **Bahasa & Runtime** | PHP `^8.3` / `8.4` | Dijalankan via Laragon / XAMPP / PHP CLI |
+| **Framework Web** | Laravel `13.x` + Blade Templating | Pola MVC + Service Layer + Form Request Validation |
+| **Database** | SQLite (default siap pakai) atau MySQL / MariaDB | 6 tabel relasional + migrasi bertahap |
+| **Generator PDF** | `barryvdh/laravel-dompdf` (`^3.1`) | Ekspor laporan harian A4 PDF & struk PDF |
+| **Driver Printer Thermal** | `mike42/escpos-php` (`^5.0`) | Cetak langsung perintah ESC/POS ke printer 58/80 mm |
+| **Frontend & Styling** | CSS lokal offline (`public/css/dimpos.css`) + Vanilla JS (`public/js/pos.js`) | Tanpa ketergantungan CDN agar 100% jalan offline |
+| **Pengujian Otomatis** | PHPUnit `12.x` | Uji unit & regresi fungsional (8 skenario, 75 assertion) |
 
-## Akun Default (Seeder)
+### B. Spesifikasi Perangkat Keras (Hardware)
+- **PC / Laptop Kasir:** Minimal Intel Core i3 / AMD Ryzen 3, RAM 4 GB (disarankan 8 GB), OS Windows 10/11.
+- **Printer Thermal (opsional untuk cetak fisik):** Ukuran kertas **58 mm** atau **80 mm** dengan koneksi USB, Bluetooth (terpasang sebagai Windows Shared Printer), atau LAN/Network (`IP:9100`).
+- **Jaringan:** Tidak wajib internet (berjalan penuh di `http://127.0.0.1:8000` atau `localhost`).
 
-- **Admin (akses penuh):** username `admin`, password `admin123`
-- **Kasir (Kasir, Log & Antrean, Laporan):** username `kasir`, password `kasir123`
+### C. Hak Akses Pengguna (Internal Sisi Kasir)
+Pelanggan **tidak** mengakses website maupun membuat akun. Seluruh pesanan (datang langsung maupun masuk lewat WhatsApp) diinput oleh operator toko melalui 2 peran internal:
+- **Admin (`admin`):** Akses penuh ke seluruh modul — Kasir POS, Log & Antrean, Laporan Harian, Manajemen Menu & Kategori, Backup Database, dan Pengaturan (toko, ongkir, QRIS, rekening, printer ESC/POS, pengguna).
+- **Kasir (`kasir`):** Akses operasional harian — Kasir POS, Log & Antrean, dan Laporan Harian. Akses ke Menu, Backup, dan Pengaturan dikunci oleh middleware `EnsureRole`.
 
-Segera ganti password default di menu **Pengaturan** sebelum dipakai operasional toko.
+---
 
-## Cara Menjalankan di Localhost (Laragon / XAMPP)
+## 2. Penjelasan Library Eksternal yang Diinstal (`barryvdh` & `mike42`)
 
-### Opsi A — Langsung Jalan dengan SQLite (Default)
+Saat menjalankan `composer install`, ada dua pustaka utama tambahan di luar bawaan Laravel yang memang menjadi spesifikasi proyek DimPOS:
+
+### A. `barryvdh/laravel-dompdf` (v3.1) — Pembuat Dokumen PDF Resmi
+- **Apa itu?** Paket *wrapper* resmi untuk Laravel yang menghubungkan engine **DomPDF** (konverter HTML + CSS menjadi berkas `.pdf` langsung di server PHP tanpa perlu software pihak ketiga atau dialog print browser).
+- **Kenapa dipakai di DimPOS?**
+  1. Di **Increment 3**, pemilik toko membutuhkan **Laporan Penjualan Harian dalam format PDF resmi** berukuran A4 yang langsung terunduh (`Laporan_DimPOS_YYYY-MM-DD.pdf`) untuk diarsipkan atau dikirim lewat WhatsApp.
+  2. Di **Increment 1**, kasir juga memiliki opsi **Unduh Struk PDF** (`Struk_DMYYMMDD-NNN.pdf`) berukuran kertas thermal 58 mm / 80 mm jika pelanggan WhatsApp meminta nota digital.
+- **Cara kerjanya di kode:**
+  - [ReportController.php](app/Http/Controllers/ReportController.php) (`exportPdf`) merender tampilan Blade [resources/views/reports/pdf.blade.php](resources/views/reports/pdf.blade.php) via `Pdf::loadView(...)->setPaper('a4', 'portrait')->download(...)`.
+  - [ReceiptController.php](app/Http/Controllers/ReceiptController.php) (`pdf`) merender [resources/views/receipt/pdf.blade.php](resources/views/receipt/pdf.blade.php) dengan lebar custom 58 mm (`164.41 pt`) atau 80 mm (`226.77 pt`).
+
+### B. `mike42/escpos-php` (v5.0) — Driver Cetak Langsung Printer Thermal (ESC/POS)
+- **Apa itu?** Pustaka PHP standar industri untuk menghasilkan perintah biner protokol **ESC/POS** (Epson Standard Code for Point of Sale) — bahasa asli yang dimengerti hampir semua printer struk thermal 58 mm dan 80 mm (Epson, Xprinter, Blueprint, Panda, Eppos, VSC, dll.) untuk mengatur teks rata tengah, teks tebal, ukuran nomor antrean besar, garis pemisah, gulung kertas (*feed*), dan potong kertas otomatis (*cut*).
+- **Kenapa dipakai di DimPOS?**
+  - Mencetak lewat browser (`window.print()`) biasanya memunculkan jendela dialog cetak setiap transaksi. Dengan `mike42/escpos-php`, aplikasi Laravel dapat mengirim perintah cetak **langsung ke printer thermal** tanpa dialog browser.
+- **Cara kerjanya di kode ([ThermalPrinterService.php](app/Services/ThermalPrinterService.php)):**
+  - **Mode `windows` (`WindowsPrintConnector`):** Mengirim perintah ESC/POS ke printer thermal USB/Bluetooth yang sudah di-share di Windows (misalnya nama share `POS-58`).
+  - **Mode `network` (`NetworkPrintConnector`):** Mengirim perintah ESC/POS ke printer thermal jaringan LAN/Wi-Fi menggunakan `IP:Port` (contoh `192.168.1.50:9100`).
+  - **Mode `browser` (default fallback):** Tetap menyediakan tombol **Print Browser** di halaman struk (mendukung Chrome `--kiosk-printing`) agar aplikasi tetap mudah didemokan meski printer fisik belum terpasang.
+  - **`DummyPrintConnector`:** Dipakai oleh pengujian otomatis PHPUnit untuk memverifikasi isi byte ESC/POS (nama toko, nomor antrean, kode nota, item, total) tanpa membutuhkan perangkat keras printer fisik saat testing.
+
+---
+
+## 3. Alur Sistem & Proses Bisnis
+
+```text
+[Pelanggan datang langsung / kirim pesanan via WhatsApp]
+                          │
+                          ▼
+        [Kasir Login ke DimPOS (localhost)]
+                          │
+        ┌─────────────────┴─────────────────┐
+        ▼                                   ▼
+ [Pesanan Baru / Multi-Order]        [Simpan Draft] ──► Masuk Bar Antrean Paralel
+  • Pilih Takeaway atau Delivery      (Tersimpan di DB, bisa pindah antar pelanggan)
+  • Pilih menu & qty (+ / −)                │
+  • Jika Delivery: isi alamat + jarak km    │ (Klik tab antrean saat siap bayar)
+    └─► Ongkir otomatis (≤2 km gratis,      │
+        >2 km = ceil(lebih km) × Rp 2.000)  │
+        └─────────────────┬─────────────────┘
+                          ▼
+            [Pilih Metode Pembayaran]
+      • Cash (hitung kembalian + pecahan cepat)
+      • QRIS Statis (tampilkan gambar QR)
+      • Transfer Bank (tampilkan info rekening)
+                          │
+                          ▼
+              [Klik "Bayar & Print"]
+  • Server hitung ulang harga & ongkir (anti-manipulasi)
+  • Buat Kode Nota (DMYYMMDD-NNN) & Nomor Antrean (#001)
+  • Simpan snapshot item ke order_items
+                          │
+          ┌───────────────┼───────────────┐
+          ▼               ▼               ▼
+   [Cetak Struk]   [Log & Antrean]  [Laporan & Backup]
+   • Browser 58/80 • Status: Baru    • Omset & % vs kemarin
+   • ESC/POS       • Diproses → Siap • Tren 7 hari & menu laris
+   • Unduh PDF     • Selesai / Batal • Ekspor PDF Resmi (DomPDF)
+                                     • Unduh Backup .SQL lokal
+```
+
+### Aturan Bisnis Utama
+1. **Tanpa Dine-in:** Sistem hanya melayani jalur **Takeaway** dan **Delivery** (sesuai revisi scope terbaru). Input tipe selain keduanya otomatis ditolak validasi server (`HTTP 422`).
+2. **Multi-Order (Keranjang Paralel):** Kasir dapat menekan **Simpan Draft** untuk menunda pesanan pelanggan A (misalnya chat WA yang masih dikonfirmasi) sambil melayani pelanggan B yang datang langsung, lalu berpindah kembali lewat bar tab **Multi-Order** di atas layar kasir. Draft tidak masuk omset laporan sampai diselesaikan lewat **Bayar & Print**.
+3. **Kalkulasi Ongkir Otomatis:** Diimplementasikan di [ShippingCalculator.php](app/Services/ShippingCalculator.php) — jarak `≤ 2 km` gratis (`Rp 0`), jarak di atas `2 km` dihitung `ceil(jarak - 2) × Rp 2.000` (contoh: `4,3 km` → kelebihan `2,3 km` dibulatkan ke atas `3 km × Rp 2.000 = Rp 6.000`). Nilai radius gratis dan tarif per km dapat diubah oleh Admin di menu **Pengaturan**.
+4. **Integritas Riwayat Transaksi:** Tabel `order_items` menyimpan *snapshot* `menu_name` dan `price` pada saat transaksi terjadi, sehingga perubahan harga atau penghapusan menu di kemudian hari tidak merusak data laporan lama.
+
+---
+
+## 4. Peta Rilis SDLC Incremental (Riwayat Git)
+
+Pengembangan dilakukan bertahap sesuai 3 siklus SDLC Incremental dengan branch dan tag terpisah yang ter-merge ke `main`:
+
+| Siklus | Branch & Tag | Ruang Lingkup Rilis |
+|---|---|---|
+| **Increment 1** | `increment-1` · `v1.0-increment-1` | Core POS & Takeaway: Autentikasi (`admin` & `kasir`), CRUD Kategori & Produk (gambar dummy & upload lokal + toggle stok), transaksi Takeaway + nomor antrean harian (`#001`), struk thermal 58/80 mm (Browser, ESC/POS, PDF). |
+| **Increment 2** | `increment-2` · `v2.0-increment-2` | Delivery & Multi-Order: Migrasi kolom delivery & draft, jalur Delivery + kalkulasi ongkir jarak otomatis, Multi-Order keranjang paralel/draft, pembayaran Cash/QRIS/Transfer, Log & Status Pesanan, Pengaturan toko/printer/pengguna. |
+| **Increment 3** | `increment-3` · `v3.0-increment-3` | Laporan & Backup: Laporan harian komparatif (% omset & transaksi vs kemarin, tren 7 hari, menu terlaris, rekap tipe & metode bayar), Ekspor PDF resmi A4 (`barryvdh/laravel-dompdf`), Backup Database `.sql` lokal, serta suite uji otomatis PHPUnit. |
+
+---
+
+## 5. Struktur Database (6 Tabel Utama)
+
+- `users` — Akun operator toko (`username`, `name`, `role`: `admin`|`kasir`, `password` bcrypt).
+- `settings` — Pengaturan key-value toko, aturan ongkir, QRIS, rekening bank, lebar struk, driver ESC/POS, dan timestamp `last_backup`.
+- `categories` — Kategori menu (`Dimsum`, `Gorengan`, `Minuman`, dapat ditambah/hapus oleh Admin).
+- `menus` — Katalog produk (`category_id`, `name`, `price`, `description`, `image`, `is_available`).
+- `orders` — Transaksi resmi & draft Multi-Order (`code`, `queue_number`, `order_type`, `is_draft`, `draft_label`, data pelanggan, alamat/jarak/ongkir, total, metode bayar, status).
+- `order_items` — Rincian item pesanan dengan *snapshot* nama dan harga menu.
+
+---
+
+## 6. Cara Instalasi & Menjalankan di Localhost
+
+### Prasyarat
+- PHP `>= 8.3` (ekstensi `pdo_sqlite` atau `pdo_mysql`, `mbstring`, `gd`, `fileinfo`)
+- Composer `>= 2.x`
+
+### Opsi A — Langsung Jalan dengan SQLite (Paling Cepat / Default)
 ```bash
+git clone https://github.com/apipippp/dimpos-laravel.git
+cd dimpos-laravel
 composer install
+cp .env.example .env
 php artisan key:generate
 php artisan storage:link
 php artisan migrate:fresh --seed
 php artisan serve
 ```
-Buka `http://127.0.0.1:8000` di browser PC kasir.
+Buka browser di **`http://127.0.0.1:8000`**. Seeder otomatis mengisi 2 akun, pengaturan toko **Cemil.Land**, 3 kategori, dan 10 menu lengkap dengan gambar dummy.
 
 ### Opsi B — Menggunakan MySQL / MariaDB (Laragon / XAMPP)
-1. Buat database bernama `dimpos` di phpMyAdmin / HeidiSQL.
-2. Ubah konfigurasi database pada file `.env`:
+1. Buat database kosong bernama `dimpos` melalui phpMyAdmin / HeidiSQL.
+2. Ubah konfigurasi database di file `.env`:
    ```env
    DB_CONNECTION=mysql
    DB_HOST=127.0.0.1
@@ -42,22 +155,38 @@ Buka `http://127.0.0.1:8000` di browser PC kasir.
    DB_USERNAME=root
    DB_PASSWORD=
    ```
-3. Jalankan migrasi dan seeder:
+3. Jalankan migrasi, seeder, dan server lokal:
    ```bash
    php artisan migrate:fresh --seed
    php artisan serve
    ```
 
-## Konfigurasi Printer Thermal 58 mm / 80 mm
+### Akun Default Seeder
+| Peran | Username | Password | Akses |
+|---|---|---|---|
+| **Admin (Pemilik)** | `admin` | `admin123` | Semua menu (Kasir, Log, Laporan, Menu & Kategori, Backup, Pengaturan) |
+| **Kasir** | `kasir` | `kasir123` | Kasir, Log & Antrean, Laporan Harian |
 
-1. **Browser Print (default):** klik **Print Browser** di halaman struk (mendukung Chrome `--kiosk-printing`).
-2. **ESC/POS Langsung (`mike42/escpos-php`):** buka menu **Pengaturan → Printer Thermal ESC/POS**:
-   - Pilih **ESC/POS Windows Shared Printer** dan isi nama share printer (contoh: `POS-58`), atau
-   - Pilih **ESC/POS Network (IP:Port)** dan isi alamat printer (contoh: `192.168.1.50:9100`).
-3. **Unduh Struk PDF:** tersedia langsung di halaman struk melalui DomPDF.
+> Segera ubah password bawaan melalui menu **Pengaturan → Pengguna Sistem** sebelum dipakai operasional toko.
 
-## Pengujian Otomatis
+---
 
+## 7. Konfigurasi Printer Thermal 58 mm / 80 mm
+
+1. **Browser Print (Default):** Setelah klik **Bayar & Print**, pilih printer thermal pada dialog cetak (set *Margins: None* dan ukuran 58/80 mm). Untuk cetak otomatis tanpa dialog di Google Chrome, jalankan Chrome dengan flag `--kiosk-printing`.
+2. **Cetak Langsung ESC/POS (`mike42/escpos-php`):**
+   - Masuk sebagai **Admin** → buka menu **Pengaturan → Printer Thermal ESC/POS**.
+   - Pilih **ESC/POS Windows Shared Printer** lalu isi nama *share printer* Windows (misalnya `POS-58`), atau pilih **ESC/POS Network (IP:Port)** untuk printer LAN (misalnya `192.168.1.50:9100`).
+   - Klik **Cetak ESC/POS** di halaman struk.
+
+---
+
+## 8. Pengujian Otomatis (QA)
+
+Jalankan seluruh uji unit dan fitur dengan:
 ```bash
-php artisan test
+php artisan test --testdox
 ```
+Cakupan pengujian meliputi:
+- `ShippingCalculatorTest` — verifikasi batas gratis ongkir, pembulatan ke atas per km, tarif kustom, dan batas nilai negatif.
+- `DimPosFlowTest` — verifikasi redirect guest, RBAC admin vs kasir, CRUD kategori/menu, penolakan tipe `dinein`, transaksi Takeaway + antrean `#001` + byte ESC/POS + PDF struk, Multi-Order 2 draft paralel + Delivery ongkir 4,3 km + QRIS + update status, serta Laporan Harian + Ekspor PDF A4 + Backup `.sql`.
