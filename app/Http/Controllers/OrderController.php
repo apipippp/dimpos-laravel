@@ -16,6 +16,9 @@ class OrderController extends Controller
     {
         $from = $this->parseDate($request->query('from'), today());
         $to = $this->parseDate($request->query('to'), $from);
+        if ($from->gt($to)) {
+            [$from, $to] = [$to, $from];
+        }
         $type = (string) $request->query('type', '');
         $status = (string) $request->query('status', '');
         $search = trim((string) $request->query('s', ''));
@@ -50,11 +53,14 @@ class OrderController extends Controller
             });
         }
 
+        // Hitung total dari seluruh hasil filter, bukan dari 500 baris yang ditampilkan.
+        $totalCount = (clone $query)->count();
+        $totalOmset = (int) (clone $query)->where('status', '!=', Order::STATUS_BATAL)->sum('total');
         $orders = $query->orderByDesc('created_at')->limit(500)->get();
-        $totalOmset = $orders->where('status', '!=', Order::STATUS_BATAL)->sum('total');
 
         return view('orders.index', [
             'orders' => $orders,
+            'totalCount' => $totalCount,
             'totalOmset' => $totalOmset,
             'from' => $from->format('Y-m-d'),
             'to' => $to->format('Y-m-d'),

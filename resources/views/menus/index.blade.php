@@ -1,26 +1,35 @@
 @extends('layouts.app', ['active' => 'menus'])
-@section('title', 'Manajemen Menu & Kategori')
+@section('title', 'Menu & Kategori')
 
 @section('content')
-<div class="card" style="margin-bottom:16px">
-    <div class="toolbar" style="margin-bottom:10px">
-        <h3 style="margin:0">Kategori Produk ({{ $categories->count() }})</h3>
-        <form method="post" action="{{ route('categories.store') }}" class="inline-form" style="margin:0">
+<div class="card card-gap">
+    <div class="toolbar cat-head">
+        <h3>Kategori ({{ $categories->count() }})</h3>
+        <form method="post" action="{{ route('categories.store') }}" class="inline-form">
             @csrf
-            <input name="name" placeholder="Nama kategori baru…" required maxlength="60" style="width:200px">
+            <input name="name" aria-label="Nama kategori baru" placeholder="Nama kategori baru…" required maxlength="60">
             <button class="btn btn-primary btn-sm" type="submit">+ Tambah Kategori</button>
         </form>
     </div>
-    <div class="cat-strip" style="margin-bottom:0">
+    <div class="cat-strip flush">
         @foreach ($categories as $cat)
             <span class="cat-pill">
                 {{ $cat->name }}
                 <small class="muted">({{ $cat->menus_count }})</small>
+                <details class="cat-edit">
+                    <summary title="Ubah nama kategori" aria-label="Ubah kategori {{ $cat->name }}">✎</summary>
+                    <form method="post" action="{{ route('categories.update', $cat) }}" class="inline-form">
+                        @csrf
+                        @method('PUT')
+                        <input name="name" value="{{ $cat->name }}" aria-label="Nama baru kategori {{ $cat->name }}" required maxlength="60">
+                        <button type="submit" class="btn btn-primary btn-sm">OK</button>
+                    </form>
+                </details>
                 @if ($cat->menus_count === 0)
                     <form method="post" action="{{ route('categories.destroy', $cat) }}" onsubmit="return confirm('Hapus kategori {{ addslashes($cat->name) }}?')">
                         @csrf
                         @method('DELETE')
-                        <button type="submit" title="Hapus kategori">&times;</button>
+                        <button type="submit" class="cat-del" title="Hapus kategori" aria-label="Hapus kategori {{ $cat->name }}">&times;</button>
                     </form>
                 @endif
             </span>
@@ -36,8 +45,8 @@
 </div>
 
 @if ($showForm)
-    <div class="modal-wrap">
-        <a class="modal-bg" href="{{ route('menus.index') }}"></a>
+    <div class="modal-wrap" role="dialog" aria-modal="true" aria-labelledby="menuFormTitle">
+        <a class="modal-bg" href="{{ route('menus.index') }}" aria-label="Tutup" tabindex="-1"></a>
         <form
             class="card modal"
             method="post"
@@ -48,7 +57,7 @@
             @if ($editingMenu)
                 @method('PUT')
             @endif
-            <h3>{{ $editingMenu ? 'Ubah Menu' : 'Tambah Menu Baru' }}</h3>
+            <h3 id="menuFormTitle">{{ $editingMenu ? 'Ubah Menu' : 'Tambah Menu Baru' }}</h3>
 
             <label>Nama menu
                 <input name="name" value="{{ old('name', $editingMenu?->name) }}" required autofocus>
@@ -119,7 +128,7 @@
                 <form method="post" action="{{ route('menus.toggle', $menu) }}">
                     @csrf
                     @method('PATCH')
-                    <button class="pill {{ $menu->is_available ? 'pill-ok' : 'pill-off' }}" type="submit" title="Klik untuk ubah stok">
+                    <button class="pill {{ $menu->is_available ? 'pill-ok' : 'pill-off' }}" type="submit" title="Klik untuk tandai {{ $menu->is_available ? 'habis' : 'tersedia' }}">
                         {{ $menu->is_available ? 'Tersedia' : 'Habis' }}
                     </button>
                 </form>

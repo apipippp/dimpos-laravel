@@ -18,7 +18,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'DimPOS') · DimPOS</title>
     <link rel="icon" href="{{ asset('img/favicon.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/dimpos.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dimpos.css') }}?v={{ filemtime(public_path('css/dimpos.css')) }}">
     @stack('styles')
 </head>
 <body class="app page-{{ $active }}">
@@ -27,14 +27,14 @@
         <img src="{{ asset('img/logo.png') }}" alt="Logo DimPOS">
         <span><b>DimPOS</b><small>{{ $settings->get('store_name', 'Cemil.Land') }}</small></span>
     </a>
-    <nav>
+    <nav aria-label="Navigasi utama">
         @foreach ($nav as $item)
             @if ($item['admin'] && ! $user->isAdmin())
                 @continue
             @endif
             @if (\Illuminate\Support\Facades\Route::has($item['route']))
-                <a href="{{ route($item['route']) }}" class="{{ $active === $item['key'] ? 'active' : '' }}">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">{!! $item['icon'] !!}</svg>
+                <a href="{{ route($item['route']) }}" @class(['active' => $active === $item['key']]) @if ($active === $item['key']) aria-current="page" @endif>
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{!! $item['icon'] !!}</svg>
                     {{ $item['label'] }}
                 </a>
             @endif
@@ -57,21 +57,21 @@
 <div class="backdrop" onclick="document.body.classList.remove('nav-open')"></div>
 <main class="main">
     <header class="topbar">
-        <button class="burger" type="button" onclick="document.body.classList.toggle('nav-open')" aria-label="Menu">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        <button class="burger" type="button" onclick="this.setAttribute('aria-expanded', document.body.classList.toggle('nav-open'))" aria-label="Buka navigasi" aria-controls="sidebar" aria-expanded="false">
+            <svg aria-hidden="true" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
         </button>
         <h1>@yield('title', 'DimPOS')</h1>
-        <span class="clock" id="clock"></span>
+        <time class="clock" id="clock">{{ now()->translatedFormat('D, j M') }} · {{ now()->format('H:i') }}</time>
     </header>
 
     @if (session('success'))
-        <div class="alert ok flash">{{ session('success') }}</div>
+        <div class="alert ok flash" role="status">{{ session('success') }}</div>
     @endif
     @if (session('error'))
-        <div class="alert err flash">{{ session('error') }}</div>
+        <div class="alert err" role="alert">{{ session('error') }}</div>
     @endif
     @if ($errors->any())
-        <div class="alert err">{{ $errors->first() }}</div>
+        <div class="alert err" role="alert">{{ $errors->first() }}</div>
     @endif
 
     @yield('content')

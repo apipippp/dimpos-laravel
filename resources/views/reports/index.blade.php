@@ -16,17 +16,17 @@
 @endphp
 
 <form class="report-bar no-print" method="get" action="{{ route('reports.index') }}">
-    <a class="btn btn-ghost btn-sm" href="{{ route('reports.index', ['date' => $report['prev_date']]) }}">‹</a>
-    <input type="date" name="date" value="{{ $report['date'] }}" onchange="this.form.submit()">
-    <a class="btn btn-ghost btn-sm" href="{{ route('reports.index', ['date' => $report['next_date']]) }}">›</a>
+    <a class="btn btn-ghost btn-sm" href="{{ route('reports.index', ['date' => $report['prev_date']]) }}" aria-label="Hari sebelumnya" title="Hari sebelumnya">‹</a>
+    <input type="date" name="date" value="{{ $report['date'] }}" aria-label="Tanggal laporan" onchange="this.form.submit()">
+    <a class="btn btn-ghost btn-sm" href="{{ route('reports.index', ['date' => $report['next_date']]) }}" aria-label="Hari berikutnya" title="Hari berikutnya">›</a>
     <a class="btn btn-ghost btn-sm" href="{{ route('reports.index', ['date' => now()->format('Y-m-d')]) }}">Hari ini</a>
     <span class="grow"></span>
-    <a class="btn btn-accent" href="{{ route('reports.pdf', ['date' => $report['date']]) }}">Ekspor PDF Resmi</a>
-    <button type="button" class="btn btn-primary" onclick="window.print()">Print Browser</button>
+    <a class="btn btn-accent" href="{{ route('reports.pdf', ['date' => $report['date']]) }}">Ekspor PDF</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">Cetak via Browser</button>
 </form>
 
 <div class="print-head">
-    <img src="{{ asset('img/logo.png') }}" alt="Logo">
+    <img src="{{ asset('img/logo.png') }}" alt="">
     <div>
         <h2>Laporan Harian {{ $settings->get('store_name', 'Cemil.Land') }}</h2>
         <p>{{ $report['long_date'] }} · dicetak {{ now()->format('d/m/Y H:i') }} oleh {{ auth()->user()->name }}</p>
@@ -49,7 +49,7 @@
     <div class="stat">
         <small>Rata-rata / Transaksi</small>
         <b>{{ \App\Support\Format::rupiah($report['avg']) }}</b>
-        <em>&nbsp;</em>
+        <em>Omset ÷ {{ $report['current']['count'] }} transaksi</em>
     </div>
     <div class="stat">
         <small>Ongkir Terkumpul</small>
@@ -61,7 +61,10 @@
 <div class="grid2">
     <div class="card">
         <h3>Tren Omset 7 Hari</h3>
-        <div class="bars">
+        @if (collect($report['trend'])->sum('omset') <= 0)
+            <p class="muted chart-empty">Belum ada omset dalam 7 hari sampai tanggal ini.</p>
+        @else
+        <div class="bars" role="img" aria-label="Grafik omset 7 hari">
             @foreach ($report['trend'] as $t)
                 <div class="bar{{ $t['is_selected'] ? ' on' : '' }}">
                     <span class="val">{{ $t['omset'] > 0 ? number_format($t['omset'] / 1000, 0, ',', '.') . 'k' : '0' }}</span>
@@ -70,6 +73,7 @@
                 </div>
             @endforeach
         </div>
+        @endif
     </div>
 
     <div class="card">
@@ -162,7 +166,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="7" class="center muted">Tidak ada transaksi pada tanggal ini.</td>
+                    <td colspan="7" class="empty-row">Tidak ada transaksi pada tanggal ini.</td>
                 </tr>
             @endforelse
         </tbody>

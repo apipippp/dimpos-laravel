@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Struk {{ $order->code }} · DimPOS</title>
     <link rel="icon" href="{{ asset('img/favicon.png') }}">
-    <link rel="stylesheet" href="{{ asset('css/dimpos.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/dimpos.css') }}?v={{ filemtime(public_path('css/dimpos.css')) }}">
     <style>
         @page { size: {{ $width }}mm auto; margin: 0; }
         .receipt { width: {{ $width === '80' ? '72mm' : '48mm' }}; font-size: {{ $width === '80' ? '12px' : '10.5px' }}; }
@@ -21,7 +21,7 @@
         <a class="btn btn-ghost" href="{{ route('pos.index') }}">← Kembali ke Kasir</a>
     @endif
 
-    <button class="btn btn-primary" type="button" onclick="window.print()">Print Browser</button>
+    <button class="btn btn-primary" type="button" onclick="window.print()">Cetak via Browser</button>
 
     <form method="post" action="{{ route('receipt.escpos', $order) }}" class="inline">
         @csrf
@@ -31,16 +31,16 @@
 
     <a class="btn btn-ghost" href="{{ route('receipt.pdf', ['order' => $order->id, 'w' => $width]) }}">Unduh PDF</a>
 
-    <span class="seg seg-sm">
+    <span class="seg seg-sm" role="group" aria-label="Lebar kertas">
         <a href="{{ route('receipt.show', ['order' => $order->id, 'w' => '58', 'from' => $fromPos ? 'pos' : null]) }}" class="{{ $width === '58' ? 'active' : '' }}">58 mm</a>
         <a href="{{ route('receipt.show', ['order' => $order->id, 'w' => '80', 'from' => $fromPos ? 'pos' : null]) }}" class="{{ $width === '80' ? 'active' : '' }}">80 mm</a>
     </span>
 
     @if (session('success'))
-        <div class="alert ok" style="width:100%;margin:4px 0 0">{{ session('success') }}</div>
+        <div class="alert ok" role="status">{{ session('success') }}</div>
     @endif
     @if (session('error'))
-        <div class="alert err" style="width:100%;margin:4px 0 0">{{ session('error') }}</div>
+        <div class="alert err" role="alert">{{ session('error') }}</div>
     @endif
 
     <p class="muted small">Pilih printer thermal 58/80 mm di dialog print, atau atur driver ESC/POS di Pengaturan untuk cetak langsung.</p>

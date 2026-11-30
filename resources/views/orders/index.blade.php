@@ -1,5 +1,5 @@
 @extends('layouts.app', ['active' => 'orders'])
-@section('title', 'Log Transaksi & Status Pesanan')
+@section('title', 'Log & Antrean')
 
 @section('content')
 <form class="card filters" method="get" action="{{ route('orders.index') }}">
@@ -26,13 +26,18 @@
         </select>
     </label>
     <label class="grow">Cari
-        <input name="s" value="{{ $search }}" placeholder="No. nota / nama / HP">
+        <input name="s" type="search" value="{{ $search }}" placeholder="No. nota / nama / HP">
     </label>
     <button class="btn btn-primary" type="submit">Tampilkan</button>
 </form>
 
 <div class="summary-line">
-    <span><b>{{ $orders->count() }}</b> transaksi</span>
+    <span>
+        <b>{{ $totalCount }}</b> transaksi
+        @if ($totalCount > $orders->count())
+            <span class="muted">· menampilkan {{ $orders->count() }} terbaru, persempit filter untuk melihat sisanya</span>
+        @endif
+    </span>
     <span>Total (tanpa batal): <b>{{ \App\Support\Format::rupiah($totalOmset) }}</b></span>
 </div>
 
@@ -48,7 +53,7 @@
                 <th class="num">Total</th>
                 <th>Bayar</th>
                 <th>Status</th>
-                <th></th>
+                <th><span class="sr-only">Aksi</span></th>
             </tr>
         </thead>
         <tbody>
@@ -92,6 +97,7 @@
                             @method('PATCH')
                             <select
                                 name="status"
+                                aria-label="Status {{ $order->code }}"
                                 class="status status-{{ $order->status }}"
                                 onchange="if(this.value!=='batal'||confirm('Batalkan transaksi ini? Omset tidak akan dihitung.'))this.form.submit();else this.value='{{ $order->status }}'"
                             >
@@ -107,7 +113,7 @@
                 </tr>
             @empty
                 <tr>
-                    <td colspan="9" class="center muted" style="padding:40px">Belum ada transaksi pada filter ini.</td>
+                    <td colspan="9" class="empty-row">Belum ada transaksi pada filter ini.</td>
                 </tr>
             @endforelse
         </tbody>

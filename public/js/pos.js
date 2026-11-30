@@ -26,33 +26,43 @@
   /* ---------- Filter menu ---------- */
   function filter() {
     var q = $('#q').value.trim().toLowerCase();
+    var shown = 0;
     $$('.menu-card').forEach(function (c) {
       var ok = (!activeCat || c.dataset.cat === activeCat) && (!q || c.dataset.name.indexOf(q) > -1);
-      c.style.display = ok ? '' : 'none';
+      c.hidden = !ok;
+      if (ok) shown++;
     });
+    var none = $('#noMatch');
+    if (none) none.hidden = shown > 0;
   }
   $('#q').addEventListener('input', filter);
   $$('#cats .chip').forEach(function (b) {
     b.addEventListener('click', function () {
-      $$('#cats .chip').forEach(function (x) { x.classList.remove('active'); });
-      b.classList.add('active');
+      $$('#cats .chip').forEach(function (x) {
+        x.classList.toggle('active', x === b);
+        x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+      });
       activeCat = b.dataset.cat;
       filter();
     });
   });
 
-  /* ---------- Multi-Order Draft Queue ---------- */
+  /* ---------- Antrean draft Multi-Order ---------- */
   function renderDraftTabs() {
-    $('#btnNewDraft').classList.toggle('active', activeDraftId === null);
-    var box = $('#draftTabs');
-    box.innerHTML = drafts.map(function (d) {
+    var fresh = activeDraftId === null;
+    $('#btnNewDraft').classList.toggle('active', fresh);
+    $('#btnNewDraft').setAttribute('aria-pressed', fresh ? 'true' : 'false');
+    $('#draftTabs').innerHTML = drafts.map(function (d) {
       var isAct = activeDraftId === d.id;
-      var badge = d.order_type === 'delivery' ? 'DLV' : 'TA';
-      return '<button type="button" class="draft-tab' + (isAct ? ' active' : '') + '" data-draft-id="' + d.id + '">' +
-        '<span>' + esc(d.draft_label || d.code) + '</span>' +
-        '<small>' + badge + ' · ' + d.item_count + ' item · ' + rp(d.total) + '</small>' +
-        '<span class="draft-del" data-del-draft="' + d.id + '" title="Hapus draft">&times;</span>' +
-        '</button>';
+      var label = esc(d.draft_label || d.code);
+      var kind = d.order_type === 'delivery' ? 'Delivery' : 'Takeaway';
+      return '<span class="draft-item">' +
+        '<button type="button" class="draft-tab' + (isAct ? ' active' : '') + '" data-draft-id="' + d.id + '" aria-pressed="' + isAct + '">' +
+        '<span>' + label + '</span>' +
+        '<small>' + kind + ' · ' + d.item_count + ' item · ' + rp(d.total) + '</small>' +
+        '</button>' +
+        '<button type="button" class="draft-del" data-del-draft="' + d.id + '" title="Hapus draft" aria-label="Hapus draft ' + label + '">&times;</button>' +
+        '</span>';
     }).join('');
   }
 
@@ -98,7 +108,6 @@
   $('#draftTabs').addEventListener('click', function (ev) {
     var del = ev.target.closest('[data-del-draft]');
     if (del) {
-      ev.stopPropagation();
       var delId = parseInt(del.dataset.delDraft, 10);
       if (!confirm('Hapus draft antrean ini?')) return;
       fetch(D.draftDeleteBase + '/' + delId, {
@@ -160,7 +169,7 @@
       box.innerHTML = order.map(function (id) {
         var m = byId[id];
         return '<div class="line"><div class="ln"><b>' + esc(m.name) + '</b><small>' + rp(m.price) + '</small></div>' +
-          '<div class="stepper"><button type="button" data-a="-" data-id="' + id + '">−</button><input data-id="' + id + '" value="' + cart[id] + '" inputmode="numeric"><button type="button" data-a="+" data-id="' + id + '">+</button></div>' +
+          '<div class="stepper"><button type="button" data-a="-" data-id="' + id + '" aria-label="Kurangi ' + esc(m.name) + '">−</button><input data-id="' + id + '" value="' + cart[id] + '" inputmode="numeric" aria-label="Jumlah ' + esc(m.name) + '"><button type="button" data-a="+" data-id="' + id + '" aria-label="Tambah ' + esc(m.name) + '">+</button></div>' +
           '<b class="lt">' + rp(m.price * cart[id]) + '</b></div>';
       }).join('');
     }
@@ -208,7 +217,10 @@
   /* ---------- Tipe pesanan (Takeaway / Delivery) ---------- */
   function setOrderType(newType) {
     type = newType;
-    $$('#types button').forEach(function (x) { x.classList.toggle('active', x.dataset.type === type); });
+    $$('#types button').forEach(function (x) {
+      x.classList.toggle('active', x.dataset.type === type);
+      x.setAttribute('aria-pressed', x.dataset.type === type ? 'true' : 'false');
+    });
     $$('[data-show]').forEach(function (el) { el.hidden = el.dataset.show.split(' ').indexOf(type) < 0; });
   }
 
@@ -223,7 +235,10 @@
   /* ---------- Pembayaran (Cash / QRIS / Transfer) ---------- */
   function setPayment(newPay) {
     pay = newPay;
-    $$('#pays button').forEach(function (x) { x.classList.toggle('active', x.dataset.pay === pay); });
+    $$('#pays button').forEach(function (x) {
+      x.classList.toggle('active', x.dataset.pay === pay);
+      x.setAttribute('aria-pressed', x.dataset.pay === pay ? 'true' : 'false');
+    });
     $$('[data-pay-show]').forEach(function (el) { el.hidden = el.dataset.payShow !== pay; });
   }
 
@@ -281,7 +296,7 @@
     };
   }
 
-  /* ---------- Simpan Draft Multi-Order ---------- */
+  /* ---------- Simpan draft ---------- */
   $('#btnDraft').addEventListener('click', function () {
     var btn = this;
     btn.disabled = true;

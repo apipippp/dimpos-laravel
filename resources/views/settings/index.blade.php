@@ -1,5 +1,5 @@
 @extends('layouts.app', ['active' => 'settings'])
-@section('title', 'Pengaturan Toko & Perangkat')
+@section('title', 'Pengaturan')
 
 @section('content')
 <div class="grid2 settings">
@@ -91,12 +91,13 @@
     <div class="stack">
         <div class="card">
             <h3>Pengguna Sistem</h3>
+            <div class="table-scroll">
             <table class="table compact">
                 <thead>
                     <tr>
                         <th>Nama</th>
                         <th>Peran</th>
-                        <th></th>
+                        <th><span class="sr-only">Aksi</span></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -131,6 +132,7 @@
                     @endforeach
                 </tbody>
             </table>
+            </div>
         </div>
 
         <form class="card stack" method="post" action="{{ route('settings.users.store') }}">
