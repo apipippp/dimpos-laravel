@@ -6,25 +6,58 @@ DimPOS adalah aplikasi Point of Sale (POS) berbasis web lokal (*standalone / loc
 
 ---
 
-## 1. Spesifikasi Sistem
+## 1. Spesifikasi Web & Sistem
 
-### A. Spesifikasi Perangkat Lunak (Software)
-| Komponen | Teknologi / Versi | Keterangan |
+### A. Spesifikasi Teknologi Web (Tech Stack)
+| Komponen | Teknologi / Versi Terpasang | Keterangan |
 |---|---|---|
-| **Bahasa & Runtime** | PHP `^8.3` / `8.4` | Dijalankan via Laragon / XAMPP / PHP CLI |
-| **Framework Web** | Laravel `13.x` + Blade Templating | Pola MVC + Service Layer + Form Request Validation |
-| **Database** | SQLite (default siap pakai) atau MySQL / MariaDB | 6 tabel relasional + migrasi bertahap |
-| **Generator PDF** | `barryvdh/laravel-dompdf` (`^3.1`) | Ekspor laporan harian A4 PDF & struk PDF |
-| **Driver Printer Thermal** | `mike42/escpos-php` (`^5.0`) | Cetak langsung perintah ESC/POS ke printer 58/80 mm |
-| **Frontend & Styling** | CSS lokal offline (`public/css/dimpos.css`) + Vanilla JS (`public/js/pos.js`) | Tanpa ketergantungan CDN agar 100% jalan offline |
-| **Pengujian Otomatis** | PHPUnit `12.x` | Uji unit & regresi fungsional (8 skenario, 75 assertion) |
+| **Bahasa & Runtime** | PHP `^8.3` (teruji di `8.4.22`) | Dijalankan via Laragon / XAMPP / PHP CLI; ekstensi: `pdo_sqlite`/`pdo_mysql`, `mbstring`, `gd`, `fileinfo`, `intl`, `dom`, `openssl` |
+| **Framework Web** | **Laravel `13.44.1`** (`laravel/framework ^13.17`) | Pola **MVC + Service Layer** (`OrderService`, `ReportService`, `ShippingCalculator`, `ThermalPrinterService`, `DatabaseBackupService`) |
+| **Template Engine** | **Blade Templating** (bawaan Laravel 13) | Layout modular (`layouts/app.blade.php`, `partials/popup.blade.php`) + proteksi CSRF & escape XSS otomatis |
+| **Database & ORM** | **SQLite** (default siap pakai) / **MySQL & MariaDB** + **Eloquent ORM** | 6 tabel bisnis relasional + 3 tabel sistem Laravel (`cache`, `jobs`, `sessions`), migrasi & seeder otomatis |
+| **Frontend & Styling** | **Pure CSS3** (`public/css/dimpos.css`) + **Vanilla JavaScript** (`public/js/app-ui.js`, `public/js/pos.js`) | 100% offline tanpa CDN/font eksternal, SVG icon inline, cache-busting `?v=filemtime(...)`, desktop nol-scroll & mobile app UX (`0px` overflow) |
+| **Keamanan & Akses** | Laravel Session Auth (`bcrypt`) + Middleware `EnsureRole` | RBAC 2 peran internal (`admin` & `kasir`), validasi input server-side, kalkulasi harga & ongkir ulang di server |
+| **Generator PDF** | `barryvdh/laravel-dompdf` (`3.1.2`) | Ekspor Laporan Harian A4 PDF resmi & unduh Struk Thermal PDF (58/80 mm) |
+| **Driver Printer Thermal** | `mike42/escpos-php` (`5.0`) | Cetak langsung perintah ESC/POS ke printer 58/80 mm (Windows Share & Network `IP:9100`) |
+| **Pengujian Otomatis** | **PHPUnit `12.5.45`** | 8 skenario unit & integrasi (75 assertion) pada SQLite `:memory:` |
 
-### B. Spesifikasi Perangkat Keras (Hardware)
-- **PC / Laptop Kasir:** Minimal Intel Core i3 / AMD Ryzen 3, RAM 4 GB (disarankan 8 GB), OS Windows 10/11.
+### B. Daftar Lengkap Package, Library & Plugin
+
+#### 1. Dependensi Produksi (`composer.json` → `require`)
+| Package | Versi Terpasang | Fungsi di DimPOS |
+|---|---|---|
+| `laravel/framework` | `13.44.1` (`^13.17`) | Framework inti web: routing, controller, middleware RBAC, Eloquent ORM, Blade, migrasi, session, dan validasi. |
+| `barryvdh/laravel-dompdf` | `3.1.2` (`^3.1`) | Wrapper Laravel untuk engine **DomPDF** — merender HTML/Blade menjadi dokumen PDF (Laporan Harian A4 & Struk 58/80 mm). |
+| `mike42/escpos-php` | `5.0` (`^5.0`) | Library protokol biner **ESC/POS** untuk cetak langsung ke printer struk thermal (Windows Shared Printer, LAN/Wi-Fi, dan `DummyPrintConnector` untuk QA). |
+| `laravel/tinker` | `3.0` (`^3.0`) | Konsol REPL Artisan untuk inspeksi model/database saat pengembangan dan debugging. |
+
+#### 2. Dependensi Pengembangan & QA (`composer.json` → `require-dev`)
+| Package | Versi Terpasang | Fungsi |
+|---|---|---|
+| `phpunit/phpunit` | `12.5.45` (`^12.5.12`) | Menjalankan suite pengujian otomatis (`ShippingCalculatorTest` & `DimPosFlowTest`). |
+| `fakerphp/faker` | `1.24.1` (`^1.23`) | Generator data simulasi untuk kebutuhan factory & pengujian. |
+| `mockery/mockery` | `1.6.15` (`^1.6`) | Library *mocking* objek dalam pengujian otomatis. |
+| `nunomaduro/collision` | `8.9.6` (`^8.6`) | Penampil error & stack trace CLI yang rapi saat menjalankan Artisan/PHPUnit. |
+| `laravel/pint` | `1.32.3` (`^1.27`) | Formatter gaya penulisan kode PHP standar Laravel. |
+| `laravel/pail` | `1.2.5` (`^1.2.5`) | Pemantau log aplikasi secara real-time di terminal. |
+| `laravel/pao` | `1.1.6` (`^1.0.6`) | Pelapor ringkasan hasil uji otomatis terstruktur di CLI. |
+
+#### 3. Plugin & Tooling Frontend (`package.json` — Opsional / Bawaan Scaffold)
+| Package / Plugin | Versi (`package.json`) | Status Pemakaian di DimPOS |
+|---|---|---|
+| `vite` & `laravel-vite-plugin` | `^8.0.0` & `^3.1` | Bawaan skeleton Laravel 13 (**tidak wajib di-build saat operasional**). |
+| `tailwindcss` & `@tailwindcss/vite` | `^4.0.0` & `^4.0.0` | Bawaan skeleton Laravel 13 (**tidak dipakai di runtime**; UI memakai CSS kustom ringan di `public/css/dimpos.css`). |
+| `concurrently` & `@laravel/multiplex` | `^10.0.3` & `^0.4.1` | Utilitas dev server paralel bawaan script `composer dev` (opsional). |
+
+> **Kenapa tidak mewajibkan Node.js / `npm run build` di kasir?** Seluruh CSS (`public/css/dimpos.css`), JavaScript (`public/js/app-ui.js`, `public/js/pos.js`), ikon SVG, dan foto produk disajikan langsung dari folder `public/` & `storage/` agar PC/laptop toko cukup menginstal PHP + Laragon/XAMPP tanpa perlu Node.js maupun koneksi internet.
+
+### C. Spesifikasi Perangkat Keras (Hardware)
+- **PC / Laptop Kasir:** Minimal Intel Core i3 / AMD Ryzen 3, RAM 4 GB (disarankan 8 GB), OS Windows 10/11 (optimal di resolusi `1366×768` ke atas tanpa scroll pada panel checkout).
+- **Perangkat Mobile (opsional via LAN lokal):** Mendukung layar HP (`390×844`) dengan navigasi bawah (*bottom navigation bar*), pop-up sheet untuk Checkout/Multi-Order/Filter/Kategori, serta katalog `/menu` baris ringkas.
 - **Printer Thermal (opsional untuk cetak fisik):** Ukuran kertas **58 mm** atau **80 mm** dengan koneksi USB, Bluetooth (terpasang sebagai Windows Shared Printer), atau LAN/Network (`IP:9100`).
 - **Jaringan:** Tidak wajib internet (berjalan penuh di `http://127.0.0.1:8000` atau `localhost`).
 
-### C. Hak Akses Pengguna (Internal Sisi Kasir)
+### D. Hak Akses Pengguna (Internal Sisi Kasir)
 Pelanggan **tidak** mengakses website maupun membuat akun. Seluruh pesanan (datang langsung maupun masuk lewat WhatsApp) diinput oleh operator toko melalui 2 peran internal:
 - **Admin (`admin`):** Akses penuh ke seluruh modul — Kasir POS, Log & Antrean, Laporan Harian, Manajemen Menu & Kategori, Backup Database, dan Pengaturan (toko, ongkir, QRIS, rekening, printer ESC/POS, pengguna).
 - **Kasir (`kasir`):** Akses operasional harian — Kasir POS, Log & Antrean, dan Laporan Harian. Akses ke Menu, Backup, dan Pengaturan dikunci oleh middleware `EnsureRole`.
@@ -111,6 +144,8 @@ Pengembangan dilakukan bertahap sesuai 3 siklus SDLC Incremental dengan branch d
 | **Increment 1** | `increment-1` · `v1.0-increment-1` | Core POS & Takeaway: Autentikasi (`admin` & `kasir`), CRUD Kategori & Produk (gambar dummy & upload lokal + toggle stok), transaksi Takeaway + nomor antrean harian (`#001`), struk thermal 58/80 mm (Browser, ESC/POS, PDF). |
 | **Increment 2** | `increment-2` · `v2.0-increment-2` | Delivery & Multi-Order: Migrasi kolom delivery & draft, jalur Delivery + kalkulasi ongkir jarak otomatis, Multi-Order keranjang paralel/draft, pembayaran Cash/QRIS/Transfer, Log & Status Pesanan, Pengaturan toko/printer/pengguna. |
 | **Increment 3** | `increment-3` · `v3.0-increment-3` | Laporan & Backup: Laporan harian komparatif (% omset & transaksi vs kemarin, tren 7 hari, menu terlaris, rekap tipe & metode bayar), Ekspor PDF resmi A4 (`barryvdh/laravel-dompdf`), Backup Database `.sql` lokal, serta suite uji otomatis PHPUnit. |
+| **Rilis Pertemuan 13** | `pertemuan-13` · `v3.0-p13-execution` | Snapshot eksekusi core 3 Increment siap pilot UAT (foto katalog awal, checkout desktop nol scroll, `README.md`). |
+| **Rilis Pertemuan 14** | `pertemuan-14` / `main` · `v3.1-p14-prepitching` | Iterasi pasca-umpan balik stakeholder: klik kartu menu toggle pilih/batal, ubah nama kategori, seluruh notifikasi & konfirmasi pakai pop-up modal (`app-ui.js`), mobile app UX (bottom navbar, pop-up sheet, kartu `/menu` ringkas `143px`, `0px` overflow), dan foto minuman kemasan botol takeaway (Aqua botol, Teh Botol Sosro, Lemon Tea botol). |
 
 ---
 
@@ -142,7 +177,7 @@ php artisan storage:link
 php artisan migrate:fresh --seed
 php artisan serve
 ```
-Buka browser di **`http://127.0.0.1:8000`**. Seeder otomatis mengisi 2 akun, pengaturan toko **Cemil.Land**, 3 kategori, dan 10 menu lengkap dengan gambar dummy.
+Buka browser di **`http://127.0.0.1:8000`**. Seeder otomatis mengisi 2 akun, pengaturan toko **Cemil.Land**, 3 kategori, dan 10 menu lengkap dengan foto produk asli (dimsum, gorengan, dan minuman kemasan botol takeaway).
 
 ### Opsi B — Menggunakan MySQL / MariaDB (Laragon / XAMPP)
 1. Buat database kosong bernama `dimpos` melalui phpMyAdmin / HeidiSQL.
