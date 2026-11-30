@@ -548,6 +548,25 @@ body.receipt-page { background: var(--cream); display: flex; flex-direction: col
   body.cat-open .cat-card .cat-head input { flex: 1; width: auto; min-width: 0; }
   .page-menus .toolbar > .btn-accent { display: none; }
 }
+@media (max-width: 640px) {
+  .menu-admin { grid-template-columns: 1fr; gap: 10px; }
+  .mcard {
+    display: grid; grid-template-columns: 76px 1fr; grid-template-rows: auto auto;
+    column-gap: 12px; padding: 10px; align-items: center;
+  }
+  .mcard .thumb { width: 76px; height: 76px; aspect-ratio: 1/1; border-radius: 9px; }
+  .mcard .thumb span { font-size: 24px; }
+  .mcard .body { padding: 0; min-width: 0; gap: 1px; }
+  .mcard .body b { font-size: 14px; line-height: 1.25; }
+  .mcard .body small { font-size: 11.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mcard .price { font-size: 13.5px; margin-top: 2px; }
+  .mcard .ops {
+    grid-column: 1 / -1; padding: 8px 0 0; margin-top: 8px;
+    border-top: 1px solid var(--cream-2);
+  }
+  .mcard .ops .btn-sm { padding: 5px 10px; font-size: 12px; }
+  .mcard .ops .pill { padding: 4px 10px; font-size: 11.5px; }
+}
 @media (max-width: 520px) {
   .row2 { grid-template-columns: 1fr; }
   .pos-order .row2 { grid-template-columns: 1fr 1fr; }
