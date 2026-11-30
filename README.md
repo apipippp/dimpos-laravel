@@ -1,8 +1,61 @@
-# DimPOS — Sistem POS Dimsum Store (Laravel 13)
+<div align="center">
+  <img src="public/img/logo.png" alt="Logo DimPOS Cemil.Land" width="112" />
 
-**Order Fast, Close Smart** · Mitra: **Cemil.Land** (Kelompok 2 — Mata Kuliah Manajemen Proyek, Program Studi Teknik Komputer, Universitas Jenderal Soedirman)
+  <h1>DimPOS — Sistem POS Dimsum Store</h1>
 
-DimPOS adalah aplikasi Point of Sale (POS) berbasis web lokal (*standalone / localhost*) yang dirancang khusus untuk **sisi kasir internal toko dimsum** tanpa memerlukan koneksi internet. Sistem ini dibangun menggunakan **Laravel 13 + Blade Templating** dengan metodologi **SDLC Incremental** dalam 3 siklus rilis terpisah (`increment-1`, `increment-2`, `increment-3`).
+  <p>
+    <strong>Order Fast, Close Smart</strong> · Mitra: <strong>Cemil.Land</strong><br />
+    <sub>Kelompok 2 — Mata Kuliah Manajemen Proyek · Program Studi Teknik Komputer, Universitas Jenderal Soedirman</sub>
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/PHP-8.3%2B-777BB4?style=for-the-badge&logo=php&logoColor=white" alt="PHP 8.3+" />
+    <img src="https://img.shields.io/badge/Laravel-13.44-FF2D20?style=for-the-badge&logo=laravel&logoColor=white" alt="Laravel 13.44" />
+    <img src="https://img.shields.io/badge/SQLite-Default-003B57?style=for-the-badge&logo=sqlite&logoColor=white" alt="SQLite" />
+    <img src="https://img.shields.io/badge/MySQL-Ready-4479A1?style=for-the-badge&logo=mysql&logoColor=white" alt="MySQL" />
+    <img src="https://img.shields.io/badge/Composer-2.x-885630?style=for-the-badge&logo=composer&logoColor=white" alt="Composer" />
+  </p>
+
+  <p>
+    <img src="https://img.shields.io/badge/HTML5-Blade-E34F26?style=for-the-badge&logo=html5&logoColor=white" alt="HTML5 Blade" />
+    <img src="https://img.shields.io/badge/CSS3-Offline_Custom-1572B6?style=for-the-badge&logo=css&logoColor=white" alt="CSS3" />
+    <img src="https://img.shields.io/badge/JavaScript-Vanilla_JS-F7DF1E?style=for-the-badge&logo=javascript&logoColor=23255E" alt="JavaScript" />
+    <img src="https://img.shields.io/badge/DomPDF-v3.1.2-B4561A?style=for-the-badge" alt="DomPDF 3.1.2" />
+    <img src="https://img.shields.io/badge/ESC%2FPOS-v5.0-23255E?style=for-the-badge" alt="ESC/POS 5.0" />
+    <img src="https://img.shields.io/badge/PHPUnit_12-8%2F8_Passed-2D7A32?style=for-the-badge&logo=php&logoColor=white" alt="PHPUnit 8/8 Passed" />
+    <img src="https://img.shields.io/badge/Mode-100%25_Offline_Localhost-F79953?style=for-the-badge" alt="100% Offline Localhost" />
+  </p>
+
+  <p>
+    <a href="#pratinjau-antarmuka">Pratinjau</a> ·
+    <a href="#1-spesifikasi-web--sistem">Spesifikasi &amp; Package</a> ·
+    <a href="#2-penjelasan-library-eksternal-yang-diinstal-barryvdh--mike42">DomPDF &amp; ESC/POS</a> ·
+    <a href="#3-alur-sistem--proses-bisnis">Alur Sistem</a> ·
+    <a href="#4-peta-rilis-sdlc-incremental-riwayat-git">Rilis SDLC</a> ·
+    <a href="#6-cara-instalasi--menjalankan-di-localhost">Instalasi</a> ·
+    <a href="#8-pengujian-otomatis-qa">QA</a> ·
+    <a href="#9-struktur-direktori-utama">Struktur</a> ·
+    <a href="#10-tim-pengembang-kelompok-11">Tim</a>
+  </p>
+</div>
+
+---
+
+**DimPOS** adalah aplikasi Point of Sale (POS) berbasis web lokal (*standalone / localhost*) yang dirancang khusus untuk **sisi kasir internal toko dimsum** tanpa memerlukan koneksi internet maupun biaya langganan. Sistem ini dibangun menggunakan **Laravel 13 + Blade Templating** dengan metodologi **SDLC Incremental** dalam 3 siklus rilis terpisah (`increment-1`, `increment-2`, `increment-3`) serta iterasi umpan balik stakeholder (`pertemuan-13` → `pertemuan-14`).
+
+---
+
+## Pratinjau Antarmuka
+
+### Tampilan Desktop (Laptop `1366×768` — Checkout Tanpa Scroll)
+| Kasir POS (Multi-Order & Delivery Ongkir Otomatis) | Laporan Harian & Ekspor PDF Resmi |
+|---|---|
+| ![Kasir Desktop DimPOS](docs/screenshots/desktop-pos.png) | ![Laporan Harian DimPOS](docs/screenshots/desktop-laporan.png) |
+
+### Tampilan Mobile (`390×844` — Bottom Navbar & Pop-up Sheet Ala Aplikasi)
+| Kasir & Minuman Botol | Pop-up Sheet Checkout (1 Layar) | Katalog Menu Baris Ringkas |
+|---|---|---|
+| <img src="docs/screenshots/mobile-pos.png" alt="Mobile Kasir DimPOS" width="240" /> | <img src="docs/screenshots/mobile-checkout.png" alt="Mobile Checkout Pop-up" width="240" /> | <img src="docs/screenshots/mobile-menu.png" alt="Mobile Menu Ringkas" width="240" /> |
 
 ---
 
@@ -225,3 +278,40 @@ php artisan test --testdox
 Cakupan pengujian meliputi:
 - `ShippingCalculatorTest` — verifikasi batas gratis ongkir, pembulatan ke atas per km, tarif kustom, dan batas nilai negatif.
 - `DimPosFlowTest` — verifikasi redirect guest, RBAC admin vs kasir, CRUD kategori/menu, penolakan tipe `dinein`, transaksi Takeaway + antrean `#001` + byte ESC/POS + PDF struk, Multi-Order 2 draft paralel + Delivery ongkir 4,3 km + QRIS + update status, serta Laporan Harian + Ekspor PDF A4 + Backup `.sql`.
+
+---
+
+## 9. Struktur Direktori Utama
+
+```text
+dimpos-laravel/
+├── app/
+│   ├── Http/Controllers/    # Auth, Pos, Order, Receipt, Report, Menu, Category, Backup, Setting
+│   ├── Http/Middleware/     # EnsureRole (RBAC admin vs kasir)
+│   ├── Models/              # User, Setting, Category, Menu, Order, OrderItem
+│   ├── Services/            # OrderService, ReportService, ShippingCalculator, ThermalPrinterService, DatabaseBackupService
+│   └── Support/             # Format helper (rupiah, label status/tipe/bayar)
+├── database/
+│   ├── migrations/          # Migrasi bertahap Increment 1–3
+│   └── seeders/             # DatabaseSeeder + 10 aset foto menu asli (termasuk minuman botol)
+├── public/
+│   ├── css/dimpos.css       # Stylesheet 100% offline (desktop nol-scroll + mobile app UX)
+│   ├── js/app-ui.js         # Global pop-up notifikasi/konfirmasi, mobile sheets & jam live
+│   ├── js/pos.js            # Logika keranjang, toggle kartu, Multi-Order draft & kalkulasi bayar
+│   └── img/                 # Logo DimPOS & favicon
+├── resources/views/         # Blade views (layouts, partials/popup, pos, orders, receipt, reports, menus, backup, settings)
+├── docs/screenshots/        # Tangkapan layar desktop & mobile untuk dokumentasi repositori
+└── tests/                   # PHPUnit Unit & Feature tests (8 skenario, 75 assertion)
+```
+
+---
+
+## 10. Tim Pengembang (Kelompok 2)
+
+| Anggota | Peran | Tanggung Jawab Utama |
+|---|---|---|
+| **Nayla Zazki** | Project Manager | Kontrol 3 siklus SDLC Incremental, manajemen scope & rilis Git (`v1.0`–`v3.1`). |
+| **Afif Nur R.** | System Analyst | Pemodelan 6 tabel relasional, alur Multi-Order draft & aturan ongkir jarak. |
+| **M. Faizal** | Backend & Database | Arsitektur Laravel 13, migrasi/seeder, Service Layer, DomPDF & Backup `.sql`. |
+| **Ardhis A. R.** | UI/UX & Hardware | Antarmuka Blade offline (desktop nol-scroll, mobile bottom-nav & pop-up) serta ESC/POS 58/80 mm. |
+| **Zulfan** | Quality Assurance | Suite uji otomatis PHPUnit (`8 test / 75 assertion`) & audit responsivitas lintas layar. |
