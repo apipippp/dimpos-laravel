@@ -134,9 +134,21 @@
     render();
   }
 
+  function toggleMenu(id) {
+    if (!byId[id]) return;
+    if (cart[id]) {
+      delete cart[id];
+      order = order.filter(function (x) { return x !== id; });
+    } else {
+      cart[id] = 1;
+      order.push(id);
+    }
+    render();
+  }
+
   $$('.menu-card').forEach(function (c) {
     c.addEventListener('click', function () {
-      if (!c.disabled) add(parseInt(c.dataset.id, 10), 1);
+      if (!c.disabled) toggleMenu(parseInt(c.dataset.id, 10));
     });
   });
 
@@ -159,6 +171,7 @@
       b.hidden = !q;
       b.textContent = q;
       c.classList.toggle('picked', q > 0);
+      c.setAttribute('aria-pressed', q > 0 ? 'true' : 'false');
     });
 
     var sh = ship();
