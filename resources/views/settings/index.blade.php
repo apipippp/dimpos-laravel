@@ -121,7 +121,7 @@
                                     </form>
                                 </details>
                                 @if ($u->id !== auth()->id())
-                                    <form method="post" action="{{ route('settings.users.destroy', $u) }}" class="inline" onsubmit="return confirm('Hapus pengguna ini?')">
+                                    <form method="post" action="{{ route('settings.users.destroy', $u) }}" class="inline" data-confirm="Hapus pengguna {{ '@' . $u->username }}?" data-confirm-title="Hapus Pengguna">
                                         @csrf
                                         @method('DELETE')
                                         <button class="btn btn-ghost btn-sm danger" type="submit">Hapus</button>

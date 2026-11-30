@@ -36,13 +36,6 @@
         <a href="{{ route('receipt.show', ['order' => $order->id, 'w' => '80', 'from' => $fromPos ? 'pos' : null]) }}" class="{{ $width === '80' ? 'active' : '' }}">80 mm</a>
     </span>
 
-    @if (session('success'))
-        <div class="alert ok" role="status">{{ session('success') }}</div>
-    @endif
-    @if (session('error'))
-        <div class="alert err" role="alert">{{ session('error') }}</div>
-    @endif
-
     <p class="muted small">Pilih printer thermal 58/80 mm di dialog print, atau atur driver ESC/POS di Pengaturan untuk cetak langsung.</p>
 </div>
 
@@ -125,6 +118,8 @@
     <div class="r-center r-small">DimPOS · Order Fast, Close Smart</div>
 </div>
 
+@include('partials.popup')
+<script src="{{ asset('js/app-ui.js') }}?v={{ filemtime(public_path('js/app-ui.js')) }}"></script>
 @if ($autoPrint)
 <script>
 window.addEventListener('load', function () {

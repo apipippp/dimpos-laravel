@@ -2,7 +2,16 @@
 @section('title', 'Log & Antrean')
 
 @section('content')
+<div class="mobile-action-row">
+    <button type="button" class="btn btn-primary btn-sm" data-open-sheet="filter-open">Filter &amp; Cari</button>
+    <span class="muted small">{{ $from === $to ? $from : $from . ' s/d ' . $to }}</span>
+</div>
+
 <form class="card filters" method="get" action="{{ route('orders.index') }}">
+    <div class="sheet-head mobile-only" style="width:100%">
+        <b>Filter Transaksi</b>
+        <button type="button" class="sheet-close" data-close-sheet="filter-open" aria-label="Tutup">&times;</button>
+    </div>
     <label>Dari
         <input type="date" name="from" value="{{ $from }}">
     </label>
@@ -99,7 +108,9 @@
                                 name="status"
                                 aria-label="Status {{ $order->code }}"
                                 class="status status-{{ $order->status }}"
-                                onchange="if(this.value!=='batal'||confirm('Batalkan transaksi ini? Omset tidak akan dihitung.'))this.form.submit();else this.value='{{ $order->status }}'"
+                                data-prev="{{ $order->status }}"
+                                data-confirm-value="batal"
+                                data-confirm-msg="Batalkan transaksi {{ $order->code }}? Omset tidak akan dihitung."
                             >
                                 @foreach (\App\Support\Format::statusLabels() as $k => $v)
                                     <option value="{{ $k }}" @selected($order->status === $k)>{{ $v }}</option>

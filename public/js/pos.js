@@ -22,6 +22,18 @@
   function ship() { return type === 'delivery' ? ongkir($('#f_km').value) : 0; }
   function total() { return subtotal() + ship(); }
   function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function notify(msg, kind, title) {
+    if (typeof window.dimposNotify === 'function') return window.dimposNotify(msg, kind || 'ok', title || '');
+    window.alert(msg);
+    return Promise.resolve(true);
+  }
+  function ask(msg, title, okText) {
+    if (typeof window.dimposConfirm === 'function') return window.dimposConfirm(msg, title, okText);
+    return Promise.resolve(window.confirm(msg));
+  }
+  function closeSheets() {
+    if (typeof window.dimposCloseSheets === 'function') window.dimposCloseSheets();
+  }
 
   /* ---------- Filter menu ---------- */
   function filter() {
@@ -52,6 +64,8 @@
     var fresh = activeDraftId === null;
     $('#btnNewDraft').classList.toggle('active', fresh);
     $('#btnNewDraft').setAttribute('aria-pressed', fresh ? 'true' : 'false');
+    var mobCnt = $('#mobileDraftCount');
+    if (mobCnt) mobCnt.textContent = drafts.length;
     $('#draftTabs').innerHTML = drafts.map(function (d) {
       var isAct = activeDraftId === d.id;
       var label = esc(d.draft_label || d.code);
@@ -103,31 +117,41 @@
     render();
   }
 
-  $('#btnNewDraft').addEventListener('click', clearFormToFresh);
+  $('#btnNewDraft').addEventListener('click', function () {
+    clearFormToFresh();
+    document.body.classList.remove('drafts-open');
+  });
 
   $('#draftTabs').addEventListener('click', function (ev) {
     var del = ev.target.closest('[data-del-draft]');
     if (del) {
       var delId = parseInt(del.dataset.delDraft, 10);
-      if (!confirm('Hapus draft antrean ini?')) return;
-      fetch(D.draftDeleteBase + '/' + delId, {
-        method: 'DELETE',
-        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': D.csrf }
-      })
-        .then(function (r) { return r.json(); })
-        .then(function (res) {
-          if (!res.ok) throw new Error(res.error || 'Gagal menghapus draft');
-          drafts = drafts.filter(function (x) { return x.id !== delId; });
-          if (activeDraftId === delId) clearFormToFresh();
-          else renderDraftTabs();
+      ask('Hapus draft antrean ini?', 'Hapus Draft', 'Ya, Hapus').then(function (ok) {
+        if (!ok) return;
+        fetch(D.draftDeleteBase + '/' + delId, {
+          method: 'DELETE',
+          headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': D.csrf }
         })
-        .catch(function (err) { alert(err.message); });
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (!res.ok) throw new Error(res.error || 'Gagal menghapus draft');
+            drafts = drafts.filter(function (x) { return x.id !== delId; });
+            if (activeDraftId === delId) clearFormToFresh();
+            else renderDraftTabs();
+            notify('Draft antrean berhasil dihapus.', 'ok', 'Draft Dihapus');
+          })
+          .catch(function (err) { notify(err.message, 'err', 'Gagal Menghapus'); });
+      });
       return;
     }
 
     var tab = ev.target.closest('[data-draft-id]');
     if (tab) {
       loadDraft(parseInt(tab.dataset.draftId, 10));
+      document.body.classList.remove('drafts-open');
+      if (window.innerWidth <= 920) {
+        document.body.classList.add('order-open');
+      }
     }
   });
 
@@ -193,6 +217,8 @@
     $('#fab').hidden = !n;
     $('#fabN').textContent = n + ' item · lihat pesanan';
     $('#fabT').textContent = rp(total());
+    var mobCart = $('#mobileCartCount');
+    if (mobCart) mobCart.textContent = n;
     $('#btnDraft').disabled = !order.length;
     $('#btnDraft').textContent = activeDraftId ? 'Update Draft' : 'Simpan Draft';
 
@@ -299,6 +325,7 @@
   /* ---------- Simpan draft ---------- */
   $('#btnDraft').addEventListener('click', function () {
     var btn = this;
+    var wasUpdate = activeDraftId !== null;
     btn.disabled = true;
     btn.textContent = 'Menyimpan…';
     fetch(D.draftUrl, {
@@ -317,25 +344,39 @@
         if (idx >= 0) drafts[idx] = saved;
         else drafts.unshift(saved);
         clearFormToFresh();
+        closeSheets();
+        notify(
+          (wasUpdate ? 'Draft diperbarui: ' : 'Pesanan disimpan ke antrean: ') + (saved.draft_label || saved.code),
+          'ok',
+          wasUpdate ? 'Draft Diperbarui' : 'Draft Tersimpan'
+        );
       })
       .catch(function (err) {
-        alert(err.message);
+        notify(err.message, 'err', 'Gagal Menyimpan Draft');
         render();
       });
   });
 
   /* ---------- Reset ---------- */
   $('#btnReset').addEventListener('click', function () {
-    if (order.length && !confirm('Kosongkan form pesanan saat ini?')) return;
-    clearFormToFresh();
+    if (!order.length) {
+      clearFormToFresh();
+      return;
+    }
+    ask('Kosongkan form pesanan saat ini?', 'Reset Pesanan', 'Ya, Kosongkan').then(function (ok) {
+      if (!ok) return;
+      clearFormToFresh();
+      notify('Form pesanan berhasil dikosongkan.', 'ok', 'Reset Berhasil');
+    });
   });
 
   /* ---------- Bayar & Print ---------- */
   $('#btnPay').addEventListener('click', function () {
     var btn = this;
     if (type === 'delivery' && !$('#f_address').value.trim()) {
-      alert('Alamat pengiriman wajib diisi untuk Delivery.');
-      $('#f_address').focus();
+      notify('Alamat pengiriman wajib diisi untuk Delivery.', 'err', 'Alamat Belum Diisi').then(function () {
+        $('#f_address').focus();
+      });
       return;
     }
     btn.disabled = true;
@@ -354,7 +395,7 @@
         location.href = res.receipt_url;
       })
       .catch(function (err) {
-        alert(err.message);
+        notify(err.message, 'err', 'Transaksi Gagal');
         btn.disabled = false;
         btn.textContent = 'Bayar & Print';
       });

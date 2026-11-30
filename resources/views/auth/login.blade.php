@@ -17,10 +17,6 @@
         </div>
     </div>
 
-    @if ($errors->any())
-        <div class="alert err" role="alert">{{ $errors->first() }}</div>
-    @endif
-
     <form method="post" action="{{ route('login.submit') }}" class="stack">
         @csrf
         <label>Username
@@ -36,5 +32,8 @@
         <p class="muted small center auth-foot">{{ $settings->get('store_address') }}</p>
     @endif
 </main>
+
+@include('partials.popup')
+<script src="{{ asset('js/app-ui.js') }}?v={{ filemtime(public_path('js/app-ui.js')) }}"></script>
 </body>
 </html>

@@ -2,7 +2,16 @@
 @section('title', 'Menu & Kategori')
 
 @section('content')
-<div class="card card-gap">
+<div class="mobile-action-row">
+    <button type="button" class="btn btn-ghost btn-sm" data-open-sheet="cat-open">Kelola Kategori ({{ $categories->count() }})</button>
+    <a class="btn btn-accent btn-sm" href="{{ route('menus.index', ['new' => 1]) }}">+ Tambah Menu</a>
+</div>
+
+<div class="card card-gap cat-card">
+    <div class="sheet-head mobile-only">
+        <b>Kelola Kategori ({{ $categories->count() }})</b>
+        <button type="button" class="sheet-close" data-close-sheet="cat-open" aria-label="Tutup">&times;</button>
+    </div>
     <div class="toolbar cat-head">
         <h3>Kategori ({{ $categories->count() }})</h3>
         <form method="post" action="{{ route('categories.store') }}" class="inline-form">
@@ -26,7 +35,7 @@
                     </form>
                 </details>
                 @if ($cat->menus_count === 0)
-                    <form method="post" action="{{ route('categories.destroy', $cat) }}" onsubmit="return confirm('Hapus kategori {{ addslashes($cat->name) }}?')">
+                    <form method="post" action="{{ route('categories.destroy', $cat) }}" data-confirm="Hapus kategori {{ $cat->name }}?" data-confirm-title="Hapus Kategori">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="cat-del" title="Hapus kategori" aria-label="Hapus kategori {{ $cat->name }}">&times;</button>
@@ -133,7 +142,7 @@
                     </button>
                 </form>
                 <a class="btn btn-ghost btn-sm" href="{{ route('menus.index', ['edit' => $menu->id]) }}">Ubah</a>
-                <form method="post" action="{{ route('menus.destroy', $menu) }}" onsubmit="return confirm('Hapus menu {{ addslashes($menu->name) }}?')">
+                <form method="post" action="{{ route('menus.destroy', $menu) }}" data-confirm="Hapus menu {{ $menu->name }}?" data-confirm-title="Hapus Menu">
                     @csrf
                     @method('DELETE')
                     <button class="btn btn-ghost btn-sm danger" type="submit">Hapus</button>

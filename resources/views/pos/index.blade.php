@@ -10,7 +10,20 @@
     ])->values();
 @endphp
 
+<div class="mobile-pos-bar">
+    <button type="button" class="btn btn-ghost btn-sm" data-open-sheet="drafts-open">
+        Multi-Order <span class="badge-pill" id="mobileDraftCount">{{ $drafts->count() }}</span>
+    </button>
+    <button type="button" class="btn btn-primary btn-sm" data-open-sheet="order-open">
+        Checkout (<span id="mobileCartCount">0</span>)
+    </button>
+</div>
+
 <div class="draft-bar" id="draftBar">
+    <div class="sheet-head mobile-only">
+        <b>Antrean Multi-Order</b>
+        <button type="button" class="sheet-close" data-close-sheet="drafts-open" aria-label="Tutup">&times;</button>
+    </div>
     <span class="draft-bar-title" id="draftBarTitle">Multi-Order</span>
     <button type="button" class="draft-tab active" id="btnNewDraft" aria-pressed="true">+ Pesanan baru</button>
     <div class="draft-tabs" id="draftTabs" role="group" aria-labelledby="draftBarTitle"></div>
@@ -72,6 +85,10 @@
     </section>
 
     <section class="pos-order card" id="order">
+        <div class="sheet-head mobile-only">
+            <b>Ringkasan Pesanan</b>
+            <button type="button" class="sheet-close" data-close-sheet="order-open" aria-label="Tutup">&times;</button>
+        </div>
         <div class="seg" id="types" role="group" aria-label="Tipe pesanan">
             <button type="button" class="active" data-type="takeaway" aria-pressed="true">Takeaway</button>
             <button type="button" data-type="delivery" aria-pressed="false">Delivery</button>
@@ -175,10 +192,10 @@
     </section>
 </div>
 
-<a href="#order" class="cart-fab" id="fab" hidden>
+<button type="button" class="cart-fab" id="fab" data-open-sheet="order-open" hidden>
     <span id="fabN">0 item</span>
     <b id="fabT">Rp 0</b>
-</a>
+</button>
 @endsection
 
 @push('scripts')
