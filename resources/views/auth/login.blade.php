@@ -4,7 +4,10 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <title>Masuk · DimPOS</title>
+    <meta name="theme-color" content="#23255E">
+    <link rel="manifest" href="{{ asset('manifest.json') }}">
     <link rel="icon" href="{{ asset('img/favicon.png') }}">
+    <link rel="apple-touch-icon" href="{{ asset('img/logo.png') }}">
     <link rel="stylesheet" href="{{ asset('css/dimpos.css') }}?v={{ filemtime(public_path('css/dimpos.css')) }}">
 </head>
 <body class="auth">

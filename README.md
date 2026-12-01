@@ -23,6 +23,7 @@
     <img src="https://img.shields.io/badge/DomPDF-v3.1.2-B4561A?style=for-the-badge" alt="DomPDF 3.1.2" />
     <img src="https://img.shields.io/badge/ESC%2FPOS-v5.0-23255E?style=for-the-badge" alt="ESC/POS 5.0" />
     <img src="https://img.shields.io/badge/PHPUnit_12-8%2F8_Passed-2D7A32?style=for-the-badge&logo=php&logoColor=white" alt="PHPUnit 8/8 Passed" />
+    <img src="https://img.shields.io/badge/Launcher-C%2B%2B20_Win32_.exe-00599C?style=for-the-badge&logo=cplusplus&logoColor=white" alt="C++20 Win32 Launcher" />
     <img src="https://img.shields.io/badge/Mode-100%25_Offline_Localhost-F79953?style=for-the-badge" alt="100% Offline Localhost" />
   </p>
 
@@ -72,6 +73,8 @@
 | **Keamanan & Akses** | Laravel Session Auth (`bcrypt`) + Middleware `EnsureRole` | RBAC 2 peran internal (`admin` & `kasir`), validasi input server-side, kalkulasi harga & ongkir ulang di server |
 | **Generator PDF** | `barryvdh/laravel-dompdf` (`3.1.2`) | Ekspor Laporan Harian A4 PDF resmi & unduh Struk Thermal PDF (58/80 mm) |
 | **Driver Printer Thermal** | `mike42/escpos-php` (`5.0`) | Cetak langsung perintah ESC/POS ke printer 58/80 mm (Windows Share & Network `IP:9100`) |
+| **Desktop Launcher (`.exe`)** | **C++20 Native Win32** (`DimPOS.exe`, MinGW-w64 `g++ 15.2.0` + `windres`) | Launcher 1-klik ber-ikon Cemil.Land: nyalakan server `0.0.0.0:8000`, tampilkan IP Wi-Fi ramah kasir & auto-buka browser |
+| **Akses Mobile (1 Wi-Fi)** | **Web App Manifest (`public/manifest.json`)** | Memungkinkan *Add to Home Screen* di Chrome/Safari HP agar tampil layar penuh ala aplikasi |
 | **Pengujian Otomatis** | **PHPUnit `12.5.45`** | 8 skenario unit & integrasi (75 assertion) pada SQLite `:memory:` |
 
 ### B. Daftar Lengkap Package, Library & Plugin
@@ -103,6 +106,21 @@
 | `concurrently` & `@laravel/multiplex` | `^10.0.3` & `^0.4.1` | Utilitas dev server paralel bawaan script `composer dev` (opsional). |
 
 > **Kenapa tidak mewajibkan Node.js / `npm run build` di kasir?** Seluruh CSS (`public/css/dimpos.css`), JavaScript (`public/js/app-ui.js`, `public/js/pos.js`), ikon SVG, dan foto produk disajikan langsung dari folder `public/` & `storage/` agar PC/laptop toko cukup menginstal PHP + Laragon/XAMPP tanpa perlu Node.js maupun koneksi internet.
+
+#### 4. Desktop Launcher Native Windows (`DimPOS.exe` — Folder `launcher/`)
+Untuk memudahkan kasir/staf non-IT agar tidak perlu mengetik perintah terminal, DimPOS dilengkapi executable Windows standalone [DimPOS.exe](DimPOS.exe) dengan ikon logo Cemil.Land tertanam langsung di binary:
+
+| Komponen Launcher | Teknologi / Library | Fungsi |
+|---|---|---|
+| **Bahasa & Standar** | **C++20** ([dimpos_launcher.cpp](launcher/dimpos_launcher.cpp)) & **Win32 RC** ([dimpos.rc](launcher/dimpos.rc)) | Native binary x64 tanpa ketergantungan runtime eksternal (tidak butuh Python / .NET). |
+| **Compiler & Linker** | **MinGW-w64 GCC/G++ `15.2.0`** (`-std=c++20 -O2 -static -static-libgcc -static-libstdc++`) | Menghasilkan `.exe` mandiri (*static-linked*) siap klik ganda di Windows 10/11. |
+| **Resource Compiler** | **GNU `windres`** (`launcher/build.ps1`) | Menanam ikon multi-resolusi `dimpos.ico` (`16–256 px`) dan metadata properti `VERSIONINFO` ke dalam `.exe`. |
+| **Generator Ikon** | **Python Pillow (`PIL`)** | Mengonversi `public/img/logo.png` (`400×400`) menjadi ikon Windows multi-ukuran [launcher/dimpos.ico](launcher/dimpos.ico). |
+| **Win32 Core API** | `windows.h` (`kernel32`) | Auto-deteksi `php.exe` (`PATH`, Laragon, XAMPP), jalankan server PHP router Laravel pada `0.0.0.0:8000`, tampilan terminal UTF-8 berwarna ramah pengguna, serta **Windows Job Object** (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`) agar proses PHP otomatis mati bersih saat jendela ditutup. |
+| **WinSock2 API** | `winsock2.h`, `ws2tcpip.h` (`-lws2_32`) | Pengecekan non-blocking kesiapan port `8000` (juga mencegah error jika server sudah aktif sebelumnya). |
+| **IP Helper API** | `iphlpapi.h` (`-liphlpapi`) | Deteksi otomatis alamat IPv4 Wi-Fi/LAN lokal (`GetAdaptersAddresses`) dengan filter adapter virtual/loopback untuk menampilkan link akses HP di terminal. |
+| **Windows Shell API** | `shellapi.h` (`-lshell32`) | Membuka DimPOS otomatis dalam mode aplikasi Chrome/Edge (`--app=http://127.0.0.1:8000`) dengan fallback browser default. |
+| **PWA Manifest** | [public/manifest.json](public/manifest.json) | Memudahkan HP yang membuka link LAN dari terminal untuk memasang ikon DimPOS ke *Home Screen* layar penuh. |
 
 ### C. Spesifikasi Perangkat Keras (Hardware)
 - **PC / Laptop Kasir:** Minimal Intel Core i3 / AMD Ryzen 3, RAM 4 GB (disarankan 8 GB), OS Windows 10/11 (optimal di resolusi `1366×768` ke atas tanpa scroll pada panel checkout).
@@ -219,7 +237,16 @@ Pengembangan dilakukan bertahap sesuai 3 siklus SDLC Incremental dengan branch d
 - PHP `>= 8.3` (ekstensi `pdo_sqlite` atau `pdo_mysql`, `mbstring`, `gd`, `fileinfo`)
 - Composer `>= 2.x`
 
-### Opsi A — Langsung Jalan dengan SQLite (Paling Cepat / Default)
+### Cara Cepat Harian untuk Kasir (1-Klik via `DimPOS.exe`)
+Setelah instalasi awal selesai, staf kasir cukup **klik ganda `DimPOS.exe`** (bisa dibuat shortcut ke Desktop):
+1. Terminal **DimPOS — Server Kasir Cemil.Land** terbuka dengan panduan ramah pengguna dan menyalakan server otomatis di `0.0.0.0:8000`.
+2. Jendela aplikasi web DimPOS otomatis terbuka di laptop kasir (`http://127.0.0.1:8000`).
+3. Staf/pemilik yang memakai HP cukup menyambung ke **Wi-Fi yang sama**, lalu membuka alamat `http://<IP-WiFi>:8000` yang tampil di terminal (dan pilih **Tambahkan ke Layar Utama** agar menjadi ikon aplikasi).
+4. Saat toko tutup, cukup tutup jendela terminal `DimPOS.exe` (tombol `X` atau `Ctrl+C`) — server PHP otomatis dimatikan dengan aman.
+
+> **Build ulang `DimPOS.exe` dari source (opsional bagi developer):** jalankan `.\launcher\build.ps1` (membutuhkan MinGW-w64 `g++` dan `windres`).
+
+### Opsi A — Instalasi Awal dengan SQLite (Paling Cepat / Default)
 ```bash
 git clone https://github.com/apipippp/dimpos-laravel.git
 cd dimpos-laravel
@@ -294,13 +321,20 @@ dimpos-laravel/
 ├── database/
 │   ├── migrations/          # Migrasi bertahap Increment 1–3
 │   └── seeders/             # DatabaseSeeder + 10 aset foto menu asli (termasuk minuman botol)
+├── launcher/
+│   ├── dimpos_launcher.cpp  # Source code C++20 Win32 launcher (auto PHP, LAN IP, Job Object, browser app mode)
+│   ├── dimpos.rc            # Windows resource script (embed ikon Cemil.Land & metadata versi)
+│   ├── dimpos.ico           # Ikon multi-resolusi (16–256 px) dari public/img/logo.png
+│   └── build.ps1            # Skrip build ulang DimPOS.exe via windres + MinGW-w64 g++
 ├── public/
 │   ├── css/dimpos.css       # Stylesheet 100% offline (desktop nol-scroll + mobile app UX)
 │   ├── js/app-ui.js         # Global pop-up notifikasi/konfirmasi, mobile sheets & jam live
 │   ├── js/pos.js            # Logika keranjang, toggle kartu, Multi-Order draft & kalkulasi bayar
-│   └── img/                 # Logo DimPOS & favicon
+│   ├── img/                 # Logo DimPOS & favicon
+│   └── manifest.json        # Web App Manifest untuk shortcut full-screen di HP
 ├── resources/views/         # Blade views (layouts, partials/popup, pos, orders, receipt, reports, menus, backup, settings)
 ├── docs/screenshots/        # Tangkapan layar desktop & mobile untuk dokumentasi repositori
+├── DimPOS.exe               # Executable launcher 1-klik Windows (ber-ikon Cemil.Land)
 └── tests/                   # PHPUnit Unit & Feature tests (8 skenario, 75 assertion)
 ```
 
