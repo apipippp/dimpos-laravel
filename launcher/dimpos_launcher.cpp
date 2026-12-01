@@ -327,6 +327,44 @@ void openDimPosInBrowser(const std::wstring& url) {
     ShellExecuteW(nullptr, L"open", url.c_str(), nullptr, nullptr, SW_SHOWNORMAL);
 }
 
+// ---------- Single-Instance: Fokus Jendela DimPOS yang Sudah Terbuka ----------
+struct FindDimPosCtx {
+    HWND ownConsole = nullptr;
+    HWND foundBrowser = nullptr;
+};
+
+BOOL CALLBACK enumWindowsProc(HWND hwnd, LPARAM lParam) {
+    auto* ctx = reinterpret_cast<FindDimPosCtx*>(lParam);
+    if (!IsWindowVisible(hwnd) || hwnd == ctx->ownConsole) return TRUE;
+
+    wchar_t title[256]{};
+    int len = GetWindowTextW(hwnd, title, 256);
+    if (len <= 0) return TRUE;
+
+    std::wstring t(title, static_cast<size_t>(len));
+    // Abaikan jendela terminal server launcher sendiri
+    if (t.find(L"Server Kasir Cemil.Land") != std::wstring::npos) return TRUE;
+    // Cocokkan jendela browser/app DimPOS (mis. "Kasir · DimPOS", "Masuk · DimPOS")
+    if (t.find(L"DimPOS") != std::wstring::npos) {
+        ctx->foundBrowser = hwnd;
+        return FALSE;
+    }
+    return TRUE;
+}
+
+bool focusExistingDimPosWindow() {
+    FindDimPosCtx ctx{};
+    ctx.ownConsole = GetConsoleWindow();
+    EnumWindows(enumWindowsProc, reinterpret_cast<LPARAM>(&ctx));
+    if (!ctx.foundBrowser) return false;
+
+    if (IsIconic(ctx.foundBrowser)) {
+        ShowWindow(ctx.foundBrowser, SW_RESTORE);
+    }
+    SetForegroundWindow(ctx.foundBrowser);
+    return true;
+}
+
 // ---------- Ctrl+C / Close Handler ----------
 BOOL WINAPI consoleCtrlHandler(DWORD ctrlType) {
     if (ctrlType == CTRL_C_EVENT || ctrlType == CTRL_BREAK_EVENT ||
@@ -408,6 +446,21 @@ int main(int argc, char* argv[]) {
 
     Ansi c = initConsole();
     WsaGuard wsa;
+    std::wstring localUrl = L"http://127.0.0.1:" + std::to_wstring(kPort);
+
+    // Single-instance guard: cegah terminal & jendela aplikasi duplikat saat ikon diklik lagi
+    UniqueHandle singleMutex(CreateMutexW(nullptr, FALSE, L"Local\\DimPOS_CemilLand_Launcher_Mutex"));
+    bool mutexExists = (singleMutex && GetLastError() == ERROR_ALREADY_EXISTS);
+    if (!selfTestMode && (mutexExists || isPortListening(kPort))) {
+        if (HWND con = GetConsoleWindow()) {
+            ShowWindow(con, SW_HIDE);
+        }
+        if (openBrowser && !focusExistingDimPosWindow()) {
+            openDimPosInBrowser(localUrl);
+        }
+        return 0;
+    }
+
     printHeader(c);
 
     fs::path exeDir = getExecutableDir();
@@ -421,13 +474,10 @@ int main(int argc, char* argv[]) {
     fs::path projectRoot = *rootOpt;
 
     auto lans = detectLanIpv4Addresses();
-    std::wstring localUrl = L"http://127.0.0.1:" + std::to_wstring(kPort);
 
-    // Jika server sudah menyala di port 8000, langsung arahkan ke web tanpa error
     if (isPortListening(kPort)) {
         printReadyDashboard(c, lans, true);
-        if (openBrowser) openDimPosInBrowser(localUrl);
-        pauseBeforeExit(!selfTestMode);
+        if (openBrowser && !focusExistingDimPosWindow()) openDimPosInBrowser(localUrl);
         return 0;
     }
 

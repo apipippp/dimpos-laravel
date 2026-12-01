@@ -21,7 +21,7 @@ try {
     g++ -std=c++20 -O2 -Wall -Wextra `
         -static -static-libgcc -static-libstdc++ `
         dimpos_launcher.cpp $resObj `
-        -lws2_32 -liphlpapi -lshell32 `
+        -lws2_32 -liphlpapi -lshell32 -luser32 `
         -o $outExe
     if ($LASTEXITCODE -ne 0) { throw "g++ gagal (exit code $LASTEXITCODE)" }
 
