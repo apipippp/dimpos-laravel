@@ -73,7 +73,8 @@
 | **Keamanan & Akses** | Laravel Session Auth (`bcrypt`) + Middleware `EnsureRole` | RBAC 2 peran internal (`admin` & `kasir`), validasi input server-side, kalkulasi harga & ongkir ulang di server |
 | **Generator PDF** | `barryvdh/laravel-dompdf` (`3.1.2`) | Ekspor Laporan Harian A4 PDF resmi & unduh Struk Thermal PDF (58/80 mm) |
 | **Driver Printer Thermal** | `mike42/escpos-php` (`5.0`) | Cetak langsung perintah ESC/POS ke printer 58/80 mm (Windows Share & Network `IP:9100`) |
-| **Desktop Launcher (`.exe`)** | **C++20 Native Win32** (`DimPOS.exe`, MinGW-w64 `g++ 15.2.0` + `windres`) | Launcher 1-klik ber-ikon Cemil.Land: nyalakan server `0.0.0.0:8000`, tampilkan IP Wi-Fi ramah kasir & auto-buka browser |
+| **Desktop Launcher (`.exe`)** | **C++20 Native Win32** (`DimPOS.exe`, MinGW-w64 `g++ 15.2.0` + `windres`) | Launcher 1-klik ber-ikon Cemil.Land: nyalakan server `0.0.0.0:8000` (prioritas PHP portable), tampilkan IP Wi-Fi ramah kasir & auto-buka browser |
+| **Installer Windows (`.exe`)** | **Inno Setup `6.7.3`** (`installer/dimpos_setup.iss`, kompresi `LZMA2`) | Menghasilkan 1 file `Setup-DimPOS.exe` (~46 MB) lengkap dengan PHP 8.4 portable, pilih direktori, ikon Desktop, opsional Auto-Run Windows & Uninstaller |
 | **Akses Mobile (1 Wi-Fi)** | **Web App Manifest (`public/manifest.json`)** | Memungkinkan *Add to Home Screen* di Chrome/Safari HP agar tampil layar penuh ala aplikasi |
 | **Pengujian Otomatis** | **PHPUnit `12.5.45`** | 8 skenario unit & integrasi (75 assertion) pada SQLite `:memory:` |
 
@@ -121,6 +122,16 @@ Untuk memudahkan kasir/staf non-IT agar tidak perlu mengetik perintah terminal, 
 | **IP Helper API** | `iphlpapi.h` (`-liphlpapi`) | Deteksi otomatis alamat IPv4 Wi-Fi/LAN lokal (`GetAdaptersAddresses`) dengan filter adapter virtual/loopback untuk menampilkan link akses HP di terminal. |
 | **Windows Shell API** | `shellapi.h` (`-lshell32`) | Membuka DimPOS otomatis dalam mode aplikasi Chrome/Edge (`--app=http://127.0.0.1:8000`) dengan fallback browser default. |
 | **PWA Manifest** | [public/manifest.json](public/manifest.json) | Memudahkan HP yang membuka link LAN dari terminal untuk memasang ikon DimPOS ke *Home Screen* layar penuh. |
+
+#### 5. Windows Standalone Installer (`Setup-DimPOS.exe` — Folder `installer/`)
+Untuk penyerahan langsung ke mitra Cemil.Land tanpa perlu instalasi Laragon, XAMPP, PHP, maupun Composer secara manual, tersedia skrip pembangun installer 1-file:
+
+| Komponen Installer | Teknologi / Berkas | Fungsi |
+|---|---|---|
+| **Installer Engine** | **Inno Setup `6.7.3`** ([dimpos_setup.iss](installer/dimpos_setup.iss)) | Wizard Windows modern berbahasa Indonesia dengan kompresi solid **LZMA2** (~46 MB hasil akhir `Setup-DimPOS.exe`). |
+| **Fitur Wizard** | Custom Directory, Tasks & Uninstaller | Pengguna bebas memilih folder tujuan (default `%LocalAppData%\DimPOS` agar tidak terkendala UAC), centang **Shortcut Desktop**, centang opsional **Auto-Run saat Windows menyala** (`HKCU\...\Run`), dan **Uninstaller** bersih di *Apps & Features*. |
+| **Bundled Runtime** | **PHP `8.4.22` Portable** + [php-portable.ini](installer/php-portable.ini) | Membundel `php.exe` beserta DLL & ekstensi wajib saja (`pdo_sqlite`, `sqlite3`, `pdo_mysql`, `mysqli`, `mbstring`, `gd`, `fileinfo`, `intl`, `openssl`, `curl`, `exif`, `xsl`, `zip`) dan otomatis menjalankan `storage:link` pasca-instal. |
+| **Branding & Otomasi** | [wizard_large.bmp](installer/wizard_large.bmp), [wizard_small.bmp](installer/wizard_small.bmp), [build_installer.ps1](installer/build_installer.ps1) | Banner Cemil.Land kustom dan skrip PowerShell 1-perintah untuk staging bersih, seeding SQLite, dan kompilasi `Setup-DimPOS.exe`. |
 
 ### C. Spesifikasi Perangkat Keras (Hardware)
 - **PC / Laptop Kasir:** Minimal Intel Core i3 / AMD Ryzen 3, RAM 4 GB (disarankan 8 GB), OS Windows 10/11 (optimal di resolusi `1366×768` ke atas tanpa scroll pada panel checkout).
@@ -244,7 +255,9 @@ Setelah instalasi awal selesai, staf kasir cukup **klik ganda `DimPOS.exe`** (bi
 3. Staf/pemilik yang memakai HP cukup menyambung ke **Wi-Fi yang sama**, lalu membuka alamat `http://<IP-WiFi>:8000` yang tampil di terminal (dan pilih **Tambahkan ke Layar Utama** agar menjadi ikon aplikasi).
 4. Saat toko tutup, cukup tutup jendela terminal `DimPOS.exe` (tombol `X` atau `Ctrl+C`) — server PHP otomatis dimatikan dengan aman.
 
-> **Build ulang `DimPOS.exe` dari source (opsional bagi developer):** jalankan `.\launcher\build.ps1` (membutuhkan MinGW-w64 `g++` dan `windres`).
+> **Build ulang dari source (opsional bagi developer):**
+> - Rebuild launcher `DimPOS.exe`: `.\launcher\build.ps1` (membutuhkan MinGW-w64 `g++` & `windres`).
+> - Rebuild installer standalone `Setup-DimPOS.exe`: `.\installer\build_installer.ps1` (membutuhkan Inno Setup 6 `ISCC.exe` & folder PHP 8.4 lokal).
 
 ### Opsi A — Instalasi Awal dengan SQLite (Paling Cepat / Default)
 ```bash
@@ -321,6 +334,11 @@ dimpos-laravel/
 ├── database/
 │   ├── migrations/          # Migrasi bertahap Increment 1–3
 │   └── seeders/             # DatabaseSeeder + 10 aset foto menu asli (termasuk minuman botol)
+├── installer/
+│   ├── dimpos_setup.iss     # Skrip Inno Setup 6 (Setup-DimPOS.exe: custom dir, desktop icon, opsional auto-run)
+│   ├── build_installer.ps1  # Skrip staging + bundle PHP 8.4 portable + seeding SQLite + compile installer
+│   ├── php-portable.ini     # Konfigurasi php.ini portable siap pakai (SQLite, MySQL, GD, DomPDF, ESC/POS)
+│   └── wizard_*.bmp         # Aset banner wizard installer bertema Cemil.Land
 ├── launcher/
 │   ├── dimpos_launcher.cpp  # Source code C++20 Win32 launcher (auto PHP, LAN IP, Job Object, browser app mode)
 │   ├── dimpos.rc            # Windows resource script (embed ikon Cemil.Land & metadata versi)

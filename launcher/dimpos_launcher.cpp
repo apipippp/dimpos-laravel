@@ -150,8 +150,15 @@ std::optional<fs::path> findNewestPhpInDir(const fs::path& baseDir) {
     return found.back();
 }
 
-std::optional<fs::path> findPhpExecutable() {
-    // 1. Cek PATH sistem terlebih dahulu
+std::optional<fs::path> findPhpExecutable(const fs::path& projectRoot, const fs::path& exeDir) {
+    std::error_code ec;
+
+    // 1. Prioritaskan PHP portable yang dibundel bersama installer (.\php\php.exe)
+    for (const fs::path& bundled : {projectRoot / L"php" / L"php.exe", exeDir / L"php" / L"php.exe"}) {
+        if (fs::exists(bundled, ec)) return bundled;
+    }
+
+    // 2. Cek PATH sistem
     std::wstring buf(MAX_PATH, L'\0');
     DWORD len = SearchPathW(nullptr, L"php.exe", nullptr, static_cast<DWORD>(buf.size()), buf.data(), nullptr);
     if (len > 0 && len < buf.size()) {
@@ -159,13 +166,12 @@ std::optional<fs::path> findPhpExecutable() {
         return fs::path(buf);
     }
 
-    // 2. Cek instalasi Laragon umum (C:\laragon, D:\laragon)
+    // 3. Cek instalasi Laragon umum (C:\laragon, D:\laragon)
     for (const wchar_t* laragonPhp : {L"C:\\laragon\\bin\\php", L"D:\\laragon\\bin\\php"}) {
         if (auto p = findNewestPhpInDir(laragonPhp)) return p;
     }
 
-    // 3. Cek instalasi XAMPP / PHP standalone umum
-    std::error_code ec;
+    // 4. Cek instalasi XAMPP / PHP standalone umum
     for (const wchar_t* direct : {L"C:\\xampp\\php\\php.exe", L"D:\\xampp\\php\\php.exe", L"C:\\php\\php.exe"}) {
         fs::path p(direct);
         if (fs::exists(p, ec)) return p;
@@ -425,14 +431,34 @@ int main(int argc, char* argv[]) {
         return 0;
     }
 
-    auto phpOpt = findPhpExecutable();
+    auto phpOpt = findPhpExecutable(projectRoot, exeDir);
     if (!phpOpt) {
         std::cout << "\n  " << c.red() << c.bold() << "[GAGAL] PHP tidak ditemukan di laptop ini." << c.reset() << "\n";
-        std::cout << "  Pastikan Laragon (C:\\laragon) atau XAMPP (C:\\xampp) sudah terpasang.\n";
+        std::cout << "  Pastikan instalasi DimPOS lengkap (folder 'php') atau Laragon/XAMPP sudah terpasang.\n";
         pauseBeforeExit(!selfTestMode);
         return 1;
     }
     fs::path phpExe = *phpOpt;
+    fs::path phpIni = phpExe.parent_path() / L"php.ini";
+    std::error_code iniEc;
+    std::wstring iniArg = fs::exists(phpIni, iniEc) ? (L" -c \"" + phpIni.wstring() + L"\"") : L"";
+
+    // Pastikan storage symlink tersedia (penting pada instalasi baru di PC kasir)
+    std::error_code stEc;
+    if (!fs::exists(projectRoot / L"public" / L"storage", stEc) &&
+        fs::exists(projectRoot / L"storage" / L"app" / L"public", stEc)) {
+        std::wstring linkCmd = L"\"" + phpExe.wstring() + L"\"" + iniArg + L" artisan storage:link --no-interaction";
+        std::vector<wchar_t> linkBuf(linkCmd.begin(), linkCmd.end());
+        linkBuf.push_back(L'\0');
+        STARTUPINFOW lsi{};
+        lsi.cb = sizeof(lsi);
+        PROCESS_INFORMATION lpi{};
+        if (CreateProcessW(phpExe.c_str(), linkBuf.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, projectRoot.c_str(), &lsi, &lpi)) {
+            WaitForSingleObject(lpi.hProcess, 5000);
+            CloseHandle(lpi.hProcess);
+            CloseHandle(lpi.hThread);
+        }
+    }
 
     std::cout << "\n  " << c.dim() << "Menyalakan server kasir DimPOS, mohon tunggu sebentar..." << c.reset() << std::flush;
 
@@ -467,10 +493,10 @@ int main(int argc, char* argv[]) {
     fs::path childWorkDir = projectRoot;
     if (fs::exists(laravelRouter, ec)) {
         childWorkDir = projectRoot / L"public";
-        cmdLine = L"\"" + phpExe.wstring() + L"\" -S 0.0.0.0:" + std::to_wstring(kPort) +
+        cmdLine = L"\"" + phpExe.wstring() + L"\"" + iniArg + L" -S 0.0.0.0:" + std::to_wstring(kPort) +
                   L" -t \"" + childWorkDir.wstring() + L"\" \"" + laravelRouter.wstring() + L"\"";
     } else {
-        cmdLine = L"\"" + phpExe.wstring() + L"\" artisan serve --host=0.0.0.0 --port=" + std::to_wstring(kPort);
+        cmdLine = L"\"" + phpExe.wstring() + L"\"" + iniArg + L" artisan serve --host=0.0.0.0 --port=" + std::to_wstring(kPort);
     }
     std::vector<wchar_t> mutableCmd(cmdLine.begin(), cmdLine.end());
     mutableCmd.push_back(L'\0');
