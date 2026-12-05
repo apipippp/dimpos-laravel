@@ -344,8 +344,15 @@ BOOL CALLBACK enumWindowsProc(HWND hwnd, LPARAM lParam) {
     std::wstring t(title, static_cast<size_t>(len));
     // Abaikan jendela terminal server launcher sendiri
     if (t.find(L"Server Kasir Cemil.Land") != std::wstring::npos) return TRUE;
-    // Cocokkan jendela browser/app DimPOS (mis. "Kasir · DimPOS", "Masuk · DimPOS")
-    if (t.find(L"DimPOS") != std::wstring::npos) {
+
+    // Cocokkan jendela browser/app DimPOS (semua halaman DimPOS bertitel "... · DimPOS")
+    wchar_t cls[128]{};
+    GetClassNameW(hwnd, cls, 128);
+    std::wstring className(cls);
+    bool isBrowserWin = (className.find(L"Chrome_WidgetWin") != std::wstring::npos ||
+                         className.find(L"MozillaWindowClass") != std::wstring::npos);
+
+    if (t.find(L"\u00B7 DimPOS") != std::wstring::npos || (isBrowserWin && t.find(L"DimPOS") != std::wstring::npos)) {
         ctx->foundBrowser = hwnd;
         return FALSE;
     }
@@ -360,8 +367,22 @@ bool focusExistingDimPosWindow() {
 
     if (IsIconic(ctx.foundBrowser)) {
         ShowWindow(ctx.foundBrowser, SW_RESTORE);
+    } else {
+        ShowWindow(ctx.foundBrowser, SW_SHOW);
     }
+
+    HWND fg = GetForegroundWindow();
+    DWORD fgTid = fg ? GetWindowThreadProcessId(fg, nullptr) : 0;
+    DWORD curTid = GetCurrentThreadId();
+    bool attached = false;
+    if (fgTid && fgTid != curTid) {
+        attached = (AttachThreadInput(curTid, fgTid, TRUE) != 0);
+    }
+    BringWindowToTop(ctx.foundBrowser);
     SetForegroundWindow(ctx.foundBrowser);
+    if (attached) {
+        AttachThreadInput(curTid, fgTid, FALSE);
+    }
     return true;
 }
 
