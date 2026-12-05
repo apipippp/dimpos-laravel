@@ -179,40 +179,36 @@ Saat menjalankan `composer install`, ada dua pustaka utama tambahan di luar bawa
 
 ## 3. Alur Sistem & Proses Bisnis
 
-```text
-[Pelanggan datang langsung / kirim pesanan via WhatsApp]
-                          │
-                          ▼
-        [Kasir Login ke DimPOS (localhost)]
-                          │
-        ┌─────────────────┴─────────────────┐
-        ▼                                   ▼
- [Pesanan Baru / Multi-Order]        [Simpan Draft] ──► Masuk Bar Antrean Paralel
-  • Pilih Takeaway atau Delivery      (Tersimpan di DB, bisa pindah antar pelanggan)
-  • Pilih menu & qty (+ / −)                │
-  • Jika Delivery: isi alamat + jarak km    │ (Klik tab antrean saat siap bayar)
-    └─► Ongkir otomatis (≤2 km gratis,      │
-        >2 km = ceil(lebih km) × Rp 2.000)  │
-        └─────────────────┬─────────────────┘
-                          ▼
-            [Pilih Metode Pembayaran]
-      • Cash (hitung kembalian + pecahan cepat)
-      • QRIS Statis (tampilkan gambar QR)
-      • Transfer Bank (tampilkan info rekening)
-                          │
-                          ▼
-              [Klik "Bayar & Print"]
-  • Server hitung ulang harga & ongkir (anti-manipulasi)
-  • Buat Kode Nota (DMYYMMDD-NNN) & Nomor Antrean (#001)
-  • Simpan snapshot item ke order_items
-                          │
-          ┌───────────────┼───────────────┐
-          ▼               ▼               ▼
-   [Cetak Struk]   [Log & Antrean]  [Laporan & Backup]
-   • Browser 58/80 • Status: Baru    • Omset & % vs kemarin
-   • ESC/POS       • Diproses → Siap • Tren 7 hari & menu laris
-   • Unduh PDF     • Selesai / Batal • Ekspor PDF Resmi (DomPDF)
-                                     • Unduh Backup .SQL lokal
+```mermaid
+flowchart TD
+    Start(["👤 Pelanggan Datang Langsung / Pesan via WhatsApp"]) --> Login["🔐 Kasir Login ke DimPOS (Laptop / HP 1 Wi-Fi)"]
+    Login --> Input["🛒 Pilih Menu & Qty (+ / −)"]
+
+    Input --> Jenis{"📦 Tipe Pesanan?"}
+    Jenis -->|"Takeaway"| Pick["🥡 Jadwal Ambil (Langsung / Pre-Order)"]
+    Jenis -->|"Delivery"| Ship["🛵 Isi Alamat & Jarak km — Ongkir Otomatis (≤2 km Gratis, >2 km = ceil × Rp 2.000)"]
+
+    Pick --> Draft{"⏸️ Tunda Pesanan?"}
+    Ship --> Draft
+    Draft -->|"Simpan Draft"| Queue["📋 Masuk Tab Multi-Order Paralel (Tersimpan di DB)"]
+    Queue -.->|"Pilih Tab saat Siap Bayar"| Pay
+    Draft -->|"Langsung Bayar"| Pay["💳 Pilih Pembayaran: Cash · QRIS Statis · Transfer Bank"]
+
+    Pay --> Server["⚙️ Klik Bayar & Print — Validasi & Hitung Ulang di Server, Buat Kode Nota & Antrean #001"]
+
+    Server --> Out1["🖨️ Cetak Struk 58/80 mm (Browser · ESC/POS · Unduh PDF)"]
+    Server --> Out2["📌 Log & Antrean (Baru → Diproses → Siap → Selesai / Batal)"]
+    Server --> Out3["📊 Laporan Harian (Omset, Tren 7 Hari, PDF A4 DomPDF & Backup .SQL)"]
+
+    classDef navy fill:#23255E,stroke:#191A46,stroke-width:2px,color:#FFFFFF
+    classDef cream fill:#FBF5F1,stroke:#23255E,stroke-width:1.5px,color:#23255E
+    classDef accent fill:#F79953,stroke:#B4561A,stroke-width:2px,color:#191A46
+    classDef ok fill:#E6F2DF,stroke:#2E5E1C,stroke-width:1.5px,color:#1F4512
+
+    class Start,Server navy
+    class Login,Input,Pick,Ship,Queue,Pay cream
+    class Jenis,Draft accent
+    class Out1,Out2,Out3 ok
 ```
 
 ### Aturan Bisnis Utama
@@ -238,6 +234,61 @@ Pengembangan dilakukan bertahap sesuai 3 siklus SDLC Incremental dengan branch d
 ---
 
 ## 5. Struktur Database (6 Tabel Utama)
+
+```mermaid
+erDiagram
+    USERS ||--o{ ORDERS : "memproses"
+    CATEGORIES ||--o{ MENUS : "mengelompokkan"
+    ORDERS ||--|{ ORDER_ITEMS : "memiliki"
+    MENUS ||--o{ ORDER_ITEMS : "direferensikan"
+
+    USERS {
+        int id PK
+        string username UK
+        string name
+        string role "admin | kasir"
+        string password
+    }
+    CATEGORIES {
+        int id PK
+        string name
+        int sort_order
+    }
+    MENUS {
+        int id PK
+        int category_id FK
+        string name
+        int price
+        string image
+        bool is_available
+    }
+    ORDERS {
+        int id PK
+        int user_id FK
+        string code UK
+        int queue_number
+        string order_type "takeaway | delivery"
+        bool is_draft
+        string draft_label
+        int shipping_fee
+        int total
+        string payment_method "cash | qris | transfer"
+        string status
+    }
+    ORDER_ITEMS {
+        int id PK
+        int order_id FK
+        int menu_id FK
+        string menu_name "snapshot"
+        int price "snapshot"
+        int qty
+        int subtotal
+    }
+    SETTINGS {
+        string skey PK
+        text svalue
+    }
+```
 
 - `users` — Akun operator toko (`username`, `name`, `role`: `admin`|`kasir`, `password` bcrypt).
 - `settings` — Pengaturan key-value toko, aturan ongkir, QRIS, rekening bank, lebar struk, driver ESC/POS, dan timestamp `last_backup`.
