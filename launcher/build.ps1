@@ -6,10 +6,11 @@ if (Test-Path "C:\msys64\mingw64\bin") {
     $env:PATH = "C:\msys64\mingw64\bin;" + $env:PATH
 }
 
-$scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$rootDir   = Split-Path -Parent $scriptDir
-$resObj    = Join-Path $scriptDir "dimpos_res.o"
-$outExe    = Join-Path $rootDir   "DimPOS.exe"
+$scriptDir  = Split-Path -Parent $MyInvocation.MyCommand.Path
+$rootDir    = Split-Path -Parent $scriptDir
+$laravelDir = Join-Path $rootDir "dimpos-laravel"
+$resObj     = Join-Path $scriptDir "dimpos_res.o"
+$outExe     = Join-Path $laravelDir "DimPOS.exe"
 
 Push-Location $scriptDir
 try {

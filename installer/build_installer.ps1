@@ -10,6 +10,7 @@ $ErrorActionPreference = "Stop"
 
 $installerDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $rootDir      = Split-Path -Parent $installerDir
+$appDir       = Join-Path $rootDir "dimpos-laravel"
 $stageDir     = Join-Path $env:TEMP "dimpos_installer_stage"
 if (-not $OutputDir) {
     $OutputDir = Split-Path -Parent $rootDir
@@ -42,7 +43,7 @@ if (Test-Path $stageDir) { Remove-Item $stageDir -Recurse -Force }
 New-Item -ItemType Directory -Path $stageDir | Out-Null
 
 # 2. Pastikan DimPOS.exe ada
-$launcherExe = Join-Path $rootDir "DimPOS.exe"
+$launcherExe = Join-Path $appDir "DimPOS.exe"
 if (-not (Test-Path $launcherExe)) {
     & (Join-Path $rootDir "launcher\build.ps1")
 }
@@ -50,7 +51,7 @@ if (-not (Test-Path $launcherExe)) {
 Write-Host "[2/5] Menyalin berkas aplikasi DimPOS (tanpa .git, tests, docs, node_modules)..."
 $copyDirs = @("app", "bootstrap", "config", "database", "public", "resources", "routes", "storage", "vendor")
 foreach ($d in $copyDirs) {
-    $src = Join-Path $rootDir $d
+    $src = Join-Path $appDir $d
     $dst = Join-Path $stageDir $d
     robocopy $src $dst /E /NFL /NDL /NJH /NJS /NC /NS /XD ".git" "node_modules" "storage\framework\views" "storage\logs" /XF "*.log" > $null
 }
@@ -74,11 +75,11 @@ if (Test-Path $stageStorageLink) {
 }
 
 foreach ($f in @("artisan", "composer.json", "DimPOS.exe", ".env.example")) {
-    Copy-Item (Join-Path $rootDir $f) (Join-Path $stageDir $f) -Force
+    Copy-Item (Join-Path $appDir $f) (Join-Path $stageDir $f) -Force
 }
 
 # Siapkan .env produksi SQLite siap pakai & seed database bersih di stage
-Copy-Item (Join-Path $rootDir ".env") (Join-Path $stageDir ".env") -Force
+Copy-Item (Join-Path $appDir ".env") (Join-Path $stageDir ".env") -Force
 (Get-Content (Join-Path $stageDir ".env")) `
     -replace "^APP_DEBUG=.*", "APP_DEBUG=false" `
     -replace "^APP_ENV=.*", "APP_ENV=production" |

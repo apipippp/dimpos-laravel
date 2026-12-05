@@ -131,8 +131,12 @@ fs::path getExecutableDir() {
 std::optional<fs::path> findProjectRoot(const fs::path& exeDir) {
     std::error_code ec;
     if (fs::exists(exeDir / "artisan", ec)) return exeDir;
+    if (fs::exists(exeDir / "dimpos-laravel" / "artisan", ec)) return exeDir / "dimpos-laravel";
     fs::path parent = exeDir.parent_path();
-    if (!parent.empty() && fs::exists(parent / "artisan", ec)) return parent;
+    if (!parent.empty()) {
+        if (fs::exists(parent / "artisan", ec)) return parent;
+        if (fs::exists(parent / "dimpos-laravel" / "artisan", ec)) return parent / "dimpos-laravel";
+    }
     return std::nullopt;
 }
 

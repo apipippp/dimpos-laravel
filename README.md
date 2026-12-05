@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="public/img/logo.png" alt="Logo DimPOS Cemil.Land" width="112" />
+  <img src="dimpos-laravel/public/img/logo.png" alt="Logo DimPOS Cemil.Land" width="112" />
 
   <h1>DimPOS — Sistem POS Dimsum Store</h1>
 
@@ -109,7 +109,7 @@
 > **Kenapa tidak mewajibkan Node.js / `npm run build` di kasir?** Seluruh CSS (`public/css/dimpos.css`), JavaScript (`public/js/app-ui.js`, `public/js/pos.js`), ikon SVG, dan foto produk disajikan langsung dari folder `public/` & `storage/` agar PC/laptop toko cukup menginstal PHP + Laragon/XAMPP tanpa perlu Node.js maupun koneksi internet.
 
 #### 4. Desktop Launcher Native Windows (`DimPOS.exe` — Folder `launcher/`)
-Untuk memudahkan kasir/staf non-IT agar tidak perlu mengetik perintah terminal, DimPOS dilengkapi executable Windows standalone [DimPOS.exe](DimPOS.exe) dengan ikon logo Cemil.Land tertanam langsung di binary:
+Untuk memudahkan kasir/staf non-IT agar tidak perlu mengetik perintah terminal, DimPOS dilengkapi executable Windows standalone [DimPOS.exe](dimpos-laravel/DimPOS.exe) dengan ikon logo Cemil.Land tertanam langsung di binary:
 
 | Komponen Launcher | Teknologi / Library | Fungsi |
 |---|---|---|
@@ -121,7 +121,7 @@ Untuk memudahkan kasir/staf non-IT agar tidak perlu mengetik perintah terminal, 
 | **WinSock2 API** | `winsock2.h`, `ws2tcpip.h` (`-lws2_32`) | Pengecekan non-blocking kesiapan port `8000` (juga mencegah error jika server sudah aktif sebelumnya). |
 | **IP Helper API** | `iphlpapi.h` (`-liphlpapi`) | Deteksi otomatis alamat IPv4 Wi-Fi/LAN lokal (`GetAdaptersAddresses`) dengan filter adapter virtual/loopback untuk menampilkan link akses HP di terminal. |
 | **Windows Shell API** | `shellapi.h` (`-lshell32`) | Membuka DimPOS otomatis dalam mode aplikasi Chrome/Edge (`--app=http://127.0.0.1:8000`) dengan fallback browser default. |
-| **PWA Manifest** | [public/manifest.json](public/manifest.json) | Memudahkan HP yang membuka link LAN dari terminal untuk memasang ikon DimPOS ke *Home Screen* layar penuh. |
+| **PWA Manifest** | [dimpos-laravel/public/manifest.json](dimpos-laravel/public/manifest.json) | Memudahkan HP yang membuka link LAN dari terminal untuk memasang ikon DimPOS ke *Home Screen* layar penuh. |
 
 #### 5. Windows Standalone Installer (`Setup-DimPOS.exe` — Folder `installer/`)
 Untuk penyerahan langsung ke mitra Cemil.Land tanpa perlu instalasi Laragon, XAMPP, PHP, maupun Composer secara manual, tersedia skrip pembangun installer 1-file:
@@ -156,14 +156,14 @@ Saat menjalankan `composer install`, ada dua pustaka utama tambahan di luar bawa
   1. Di **Increment 3**, pemilik toko membutuhkan **Laporan Penjualan Harian dalam format PDF resmi** berukuran A4 yang langsung terunduh (`Laporan_DimPOS_YYYY-MM-DD.pdf`) untuk diarsipkan atau dikirim lewat WhatsApp.
   2. Di **Increment 1**, kasir juga memiliki opsi **Unduh Struk PDF** (`Struk_DMYYMMDD-NNN.pdf`) berukuran kertas thermal 58 mm / 80 mm jika pelanggan WhatsApp meminta nota digital.
 - **Cara kerjanya di kode:**
-  - [ReportController.php](app/Http/Controllers/ReportController.php) (`exportPdf`) merender tampilan Blade [resources/views/reports/pdf.blade.php](resources/views/reports/pdf.blade.php) via `Pdf::loadView(...)->setPaper('a4', 'portrait')->download(...)`.
-  - [ReceiptController.php](app/Http/Controllers/ReceiptController.php) (`pdf`) merender [resources/views/receipt/pdf.blade.php](resources/views/receipt/pdf.blade.php) dengan lebar custom 58 mm (`164.41 pt`) atau 80 mm (`226.77 pt`).
+  - [ReportController.php](dimpos-laravel/app/Http/Controllers/ReportController.php) (`exportPdf`) merender tampilan Blade [resources/views/reports/pdf.blade.php](dimpos-laravel/resources/views/reports/pdf.blade.php) via `Pdf::loadView(...)->setPaper('a4', 'portrait')->download(...)`.
+  - [ReceiptController.php](dimpos-laravel/app/Http/Controllers/ReceiptController.php) (`pdf`) merender [resources/views/receipt/pdf.blade.php](dimpos-laravel/resources/views/receipt/pdf.blade.php) dengan lebar custom 58 mm (`164.41 pt`) atau 80 mm (`226.77 pt`).
 
 ### B. `mike42/escpos-php` (v5.0) — Driver Cetak Langsung Printer Thermal (ESC/POS)
 - **Apa itu?** Pustaka PHP standar industri untuk menghasilkan perintah biner protokol **ESC/POS** (Epson Standard Code for Point of Sale) — bahasa asli yang dimengerti hampir semua printer struk thermal 58 mm dan 80 mm (Epson, Xprinter, Blueprint, Panda, Eppos, VSC, dll.) untuk mengatur teks rata tengah, teks tebal, ukuran nomor antrean besar, garis pemisah, gulung kertas (*feed*), dan potong kertas otomatis (*cut*).
 - **Kenapa dipakai di DimPOS?**
   - Mencetak lewat browser (`window.print()`) biasanya memunculkan jendela dialog cetak setiap transaksi. Dengan `mike42/escpos-php`, aplikasi Laravel dapat mengirim perintah cetak **langsung ke printer thermal** tanpa dialog browser.
-- **Cara kerjanya di kode ([ThermalPrinterService.php](app/Services/ThermalPrinterService.php)):**
+- **Cara kerjanya di kode ([ThermalPrinterService.php](dimpos-laravel/app/Services/ThermalPrinterService.php)):**
   - **Mode `windows` (`WindowsPrintConnector`):** Mengirim perintah ESC/POS ke printer thermal USB/Bluetooth yang sudah di-share di Windows (misalnya nama share `POS-58`).
   - **Mode `network` (`NetworkPrintConnector`):** Mengirim perintah ESC/POS ke printer thermal jaringan LAN/Wi-Fi menggunakan `IP:Port` (contoh `192.168.1.50:9100`).
   - **Mode `browser` (default fallback):** Tetap menyediakan tombol **Print Browser** di halaman struk (mendukung Chrome `--kiosk-printing`) agar aplikasi tetap mudah didemokan meski printer fisik belum terpasang.
@@ -212,7 +212,7 @@ Saat menjalankan `composer install`, ada dua pustaka utama tambahan di luar bawa
 ### Aturan Bisnis Utama
 1. **Tanpa Dine-in:** Sistem hanya melayani jalur **Takeaway** dan **Delivery** (sesuai revisi scope terbaru). Input tipe selain keduanya otomatis ditolak validasi server (`HTTP 422`).
 2. **Multi-Order (Keranjang Paralel):** Kasir dapat menekan **Simpan Draft** untuk menunda pesanan pelanggan A (misalnya chat WA yang masih dikonfirmasi) sambil melayani pelanggan B yang datang langsung, lalu berpindah kembali lewat bar tab **Multi-Order** di atas layar kasir. Draft tidak masuk omset laporan sampai diselesaikan lewat **Bayar & Print**.
-3. **Kalkulasi Ongkir Otomatis:** Diimplementasikan di [ShippingCalculator.php](app/Services/ShippingCalculator.php) — jarak `≤ 2 km` gratis (`Rp 0`), jarak di atas `2 km` dihitung `ceil(jarak - 2) × Rp 2.000` (contoh: `4,3 km` → kelebihan `2,3 km` dibulatkan ke atas `3 km × Rp 2.000 = Rp 6.000`). Nilai radius gratis dan tarif per km dapat diubah oleh Admin di menu **Pengaturan**.
+3. **Kalkulasi Ongkir Otomatis:** Diimplementasikan di [ShippingCalculator.php](dimpos-laravel/app/Services/ShippingCalculator.php) — jarak `≤ 2 km` gratis (`Rp 0`), jarak di atas `2 km` dihitung `ceil(jarak - 2) × Rp 2.000` (contoh: `4,3 km` → kelebihan `2,3 km` dibulatkan ke atas `3 km × Rp 2.000 = Rp 6.000`). Nilai radius gratis dan tarif per km dapat diubah oleh Admin di menu **Pengaturan**.
 4. **Integritas Riwayat Transaksi:** Tabel `order_items` menyimpan *snapshot* `menu_name` dan `price` pada saat transaksi terjadi, sehingga perubahan harga atau penghapusan menu di kemudian hari tidak merusak data laporan lama.
 
 ---
@@ -262,7 +262,7 @@ Setelah instalasi awal selesai, staf kasir cukup **klik ganda `DimPOS.exe`** (bi
 ### Opsi A — Instalasi Awal dengan SQLite (Paling Cepat / Default)
 ```bash
 git clone https://github.com/apipippp/dimpos-laravel.git
-cd dimpos-laravel
+cd dimpos-laravel/dimpos-laravel
 composer install
 cp .env.example .env
 php artisan key:generate
@@ -324,36 +324,38 @@ Cakupan pengujian meliputi:
 ## 9. Struktur Direktori Utama
 
 ```text
-dimpos-laravel/
-├── app/
-│   ├── Http/Controllers/    # Auth, Pos, Order, Receipt, Report, Menu, Category, Backup, Setting
-│   ├── Http/Middleware/     # EnsureRole (RBAC admin vs kasir)
-│   ├── Models/              # User, Setting, Category, Menu, Order, OrderItem
-│   ├── Services/            # OrderService, ReportService, ShippingCalculator, ThermalPrinterService, DatabaseBackupService
-│   └── Support/             # Format helper (rupiah, label status/tipe/bayar)
-├── database/
-│   ├── migrations/          # Migrasi bertahap Increment 1–3
-│   └── seeders/             # DatabaseSeeder + 10 aset foto menu asli (termasuk minuman botol)
-├── installer/
-│   ├── dimpos_setup.iss     # Skrip Inno Setup 6 (Setup-DimPOS.exe: custom dir, desktop icon, opsional auto-run)
-│   ├── build_installer.ps1  # Skrip staging + bundle PHP 8.4 portable + seeding SQLite + compile installer
-│   ├── php-portable.ini     # Konfigurasi php.ini portable siap pakai (SQLite, MySQL, GD, DomPDF, ESC/POS)
-│   └── wizard_*.bmp         # Aset banner wizard installer bertema Cemil.Land
+dimpos-laravel/                  # Root repositori GitHub
+├── dimpos-laravel/              # Aplikasi web utama Laravel 13
+│   ├── app/
+│   │   ├── Http/Controllers/    # Auth, Pos, Order, Receipt, Report, Menu, Category, Backup, Setting
+│   │   ├── Http/Middleware/     # EnsureRole (RBAC admin vs kasir)
+│   │   ├── Models/              # User, Setting, Category, Menu, Order, OrderItem
+│   │   ├── Services/            # OrderService, ReportService, ShippingCalculator, ThermalPrinterService, DatabaseBackupService
+│   │   └── Support/             # Format helper (rupiah, label status/tipe/bayar)
+│   ├── database/
+│   │   ├── migrations/          # Migrasi bertahap Increment 1–3
+│   │   └── seeders/             # DatabaseSeeder + 10 aset foto menu asli (termasuk minuman botol)
+│   ├── public/
+│   │   ├── css/dimpos.css       # Stylesheet 100% offline (desktop nol-scroll + mobile app UX)
+│   │   ├── js/app-ui.js         # Global pop-up notifikasi/konfirmasi, mobile sheets & jam live
+│   │   ├── js/pos.js            # Logika keranjang, toggle kartu, Multi-Order draft & kalkulasi bayar
+│   │   ├── img/                 # Logo DimPOS & favicon
+│   │   └── manifest.json        # Web App Manifest untuk shortcut full-screen di HP
+│   ├── resources/views/         # Blade views (layouts, partials/popup, pos, orders, receipt, reports, menus, backup, settings)
+│   ├── tests/                   # PHPUnit Unit & Feature tests (8 skenario, 75 assertion)
+│   └── DimPOS.exe               # Executable launcher 1-klik Windows (ber-ikon Cemil.Land)
 ├── launcher/
-│   ├── dimpos_launcher.cpp  # Source code C++20 Win32 launcher (auto PHP, LAN IP, Job Object, browser app mode)
-│   ├── dimpos.rc            # Windows resource script (embed ikon Cemil.Land & metadata versi)
-│   ├── dimpos.ico           # Ikon multi-resolusi (16–256 px) dari public/img/logo.png
-│   └── build.ps1            # Skrip build ulang DimPOS.exe via windres + MinGW-w64 g++
-├── public/
-│   ├── css/dimpos.css       # Stylesheet 100% offline (desktop nol-scroll + mobile app UX)
-│   ├── js/app-ui.js         # Global pop-up notifikasi/konfirmasi, mobile sheets & jam live
-│   ├── js/pos.js            # Logika keranjang, toggle kartu, Multi-Order draft & kalkulasi bayar
-│   ├── img/                 # Logo DimPOS & favicon
-│   └── manifest.json        # Web App Manifest untuk shortcut full-screen di HP
-├── resources/views/         # Blade views (layouts, partials/popup, pos, orders, receipt, reports, menus, backup, settings)
-├── docs/screenshots/        # Tangkapan layar desktop & mobile untuk dokumentasi repositori
-├── DimPOS.exe               # Executable launcher 1-klik Windows (ber-ikon Cemil.Land)
-└── tests/                   # PHPUnit Unit & Feature tests (8 skenario, 75 assertion)
+│   ├── dimpos_launcher.cpp      # Source code C++20 Win32 launcher (auto PHP, LAN IP, Job Object, single-instance)
+│   ├── dimpos.rc                # Windows resource script (embed ikon Cemil.Land & metadata versi)
+│   ├── dimpos.ico               # Ikon multi-resolusi (16–256 px) dari public/img/logo.png
+│   └── build.ps1                # Skrip build ulang dimpos-laravel/DimPOS.exe via windres + MinGW-w64 g++
+├── installer/
+│   ├── dimpos_setup.iss         # Skrip Inno Setup 6 (Setup-DimPOS.exe: custom dir, desktop icon, opsional auto-run)
+│   ├── build_installer.ps1      # Skrip staging + bundle PHP 8.4 portable + seeding SQLite + compile installer
+│   ├── php-portable.ini         # Konfigurasi php.ini portable siap pakai (SQLite, MySQL, GD, DomPDF, ESC/POS)
+│   └── wizard_*.bmp             # Aset banner wizard installer bertema Cemil.Land
+├── docs/screenshots/            # Tangkapan layar desktop & mobile untuk dokumentasi repositori
+└── README.md
 ```
 
 ---
