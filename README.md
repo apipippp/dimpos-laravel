@@ -28,6 +28,12 @@
   </p>
 
   <p>
+    <a href="https://github.com/apipippp/dimpos-laravel/releases/latest">
+      <img src="https://img.shields.io/badge/Download-Setup--DimPOS.exe_(Windows_x64)-2D7A32?style=for-the-badge&logo=windows&logoColor=white" alt="Download Setup-DimPOS.exe" />
+    </a>
+  </p>
+
+  <p>
     <a href="#pratinjau-antarmuka">Pratinjau</a> ·
     <a href="#1-spesifikasi-web--sistem">Spesifikasi &amp; Package</a> ·
     <a href="#2-penjelasan-library-eksternal-yang-diinstal-barryvdh--mike42">DomPDF &amp; ESC/POS</a> ·
