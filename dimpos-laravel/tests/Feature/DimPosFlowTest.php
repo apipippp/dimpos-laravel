@@ -185,14 +185,14 @@ class DimPosFlowTest extends TestCase
     public function test_increment_3_daily_report_pdf_export_and_sql_backup(): void
     {
         $admin = User::where('username', 'admin')->firstOrFail();
-        $menu = Menu::where('name', 'Dimsum Mentai Original')->firstOrFail();
+        $menu = Menu::where('name', 'Dimsum Mentai')->firstOrFail();
 
         // Create 1 Takeaway Cash + 1 Delivery Transfer + 1 Voided order
         $this->actingAs($admin)->postJson(route('pos.orders.store'), [
             'order_type' => 'takeaway',
             'payment_method' => 'cash',
-            'paid_amount' => 30000,
-            'items' => [['id' => $menu->id, 'qty' => 2]], // 30.000
+            'paid_amount' => 50000,
+            'items' => [['id' => $menu->id, 'qty' => 2]], // 46.000
         ])->assertStatus(201);
 
         $dlvId = $this->actingAs($admin)->postJson(route('pos.orders.store'), [
@@ -200,13 +200,13 @@ class DimPosFlowTest extends TestCase
             'payment_method' => 'transfer',
             'address' => 'Blater, Kalimanah',
             'distance_km' => 3.5, // excess 1.5 -> 2 km -> 4.000
-            'items' => [['id' => $menu->id, 'qty' => 1]], // 15.000 + 4.000 = 19.000
+            'items' => [['id' => $menu->id, 'qty' => 1]], // 23.000 + 4.000 = 27.000
         ])->assertStatus(201)->json('id');
 
         $voidId = $this->actingAs($admin)->postJson(route('pos.orders.store'), [
             'order_type' => 'takeaway',
             'payment_method' => 'cash',
-            'paid_amount' => 15000,
+            'paid_amount' => 23000,
             'items' => [['id' => $menu->id, 'qty' => 1]],
         ])->assertStatus(201)->json('id');
 
@@ -214,11 +214,11 @@ class DimPosFlowTest extends TestCase
             ->patch(route('orders.status', $voidId), ['status' => 'batal'])
             ->assertRedirect();
 
-        // Report page shows exact omset (30.000 + 19.000 = Rp 49.000) & ongkir (Rp 4.000)
+        // Report page shows exact omset (46.000 + 27.000 = Rp 73.000) & ongkir (Rp 4.000)
         $this->actingAs($admin)
             ->get(route('reports.index'))
             ->assertOk()
-            ->assertSee('Rp 49.000')
+            ->assertSee('Rp 73.000')
             ->assertSee('Rp 4.000');
 
         // Official PDF export returns valid PDF binary
@@ -240,11 +240,11 @@ class DimPosFlowTest extends TestCase
 
     public function test_public_storage_fallback_serves_menu_images_and_blocks_traversal(): void
     {
-        $res = $this->get('/storage/menus/dimsum-mentai-original.png');
+        $res = $this->get('/storage/menus/dimsum-mentai.jpg');
         $res->assertOk();
-        $res->assertHeader('Content-Type', 'image/png');
+        $res->assertHeader('Content-Type', 'image/jpeg');
 
-        $this->get('/storage/menus/tidak-ada.png')->assertNotFound();
+        $this->get('/storage/menus/tidak-ada.jpg')->assertNotFound();
         $this->get('/storage/.gitignore')->assertNotFound();
         $this->get('/storage/../../.env')->assertNotFound();
         $this->get('/storage/..%2F..%2F.env')->assertNotFound();

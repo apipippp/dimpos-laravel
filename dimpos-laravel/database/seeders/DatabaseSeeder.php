@@ -57,8 +57,8 @@ class DatabaseSeeder extends Seeder
 
         $categoriesData = [
             ['name' => 'Dimsum', 'sort_order' => 1],
-            ['name' => 'Gorengan', 'sort_order' => 2],
-            ['name' => 'Minuman', 'sort_order' => 3],
+            ['name' => 'Dimsum Cake', 'sort_order' => 2],
+            ['name' => 'Gorengan', 'sort_order' => 3],
         ];
 
         $categories = [];
@@ -70,16 +70,11 @@ class DatabaseSeeder extends Seeder
         }
 
         $menus = [
-            ['Dimsum Mentai Original', 'Dimsum', 15000, 'Isi 4, saus mentai torch', 'dimsum-mentai-original.png'],
-            ['Dimsum Mentai Keju', 'Dimsum', 18000, 'Isi 4, mentai + keju mozarella', 'dimsum-mentai-keju.png'],
-            ['Dimsum Ayam Kukus', 'Dimsum', 12000, 'Isi 4, saus sambal', 'dimsum-ayam-kukus.png'],
-            ['Dimsum Udang', 'Dimsum', 16000, 'Isi 4', 'dimsum-udang.png'],
-            ['Lumpia Kulit Tahu', 'Gorengan', 12000, 'Isi 3', 'lumpia-kulit-tahu.png'],
-            ['Pangsit Goreng', 'Gorengan', 10000, 'Isi 5, saus chili', 'pangsit-goreng.png'],
-            ['Tahu Bakso', 'Gorengan', 10000, 'Isi 4', 'tahu-bakso.png'],
-            ['Es Teh Manis', 'Minuman', 5000, '', 'es-teh-manis.png'],
-            ['Lemon Tea', 'Minuman', 7000, '', 'lemon-tea.png'],
-            ['Air Mineral', 'Minuman', 4000, '', 'air-mineral.png'],
+            ['Dimsum Mentai', 'Dimsum', 23000, 'Isi 6, saus mentai torch', 'dimsum-mentai.jpg'],
+            ['Mentai Tartar', 'Dimsum', 22000, 'Isi 6, saus mentai & tartar', 'mentai-tartar.jpg'],
+            ['Gyoza', 'Dimsum', 22000, 'Isi 6, saus mentai & tartar', 'gyoza.jpg'],
+            ['Dimsum Cake', 'Dimsum Cake', 38000, 'Isi 10, saus mentai torch', 'dimsum-cake.jpg'],
+            ['Dimsum Goreng Keju', 'Gorengan', 12000, 'Isi 3, saus sambal bangkok', 'dimsum-goreng-keju.jpg'],
         ];
 
         $assetDir = database_path('seeders/assets/menus');
@@ -89,9 +84,7 @@ class DatabaseSeeder extends Seeder
             $sourceFile = $assetDir . DIRECTORY_SEPARATOR . $imageFile;
             if (is_file($sourceFile)) {
                 $imagePath = 'menus/' . $imageFile;
-                if (! Storage::disk('public')->exists($imagePath)) {
-                    Storage::disk('public')->put($imagePath, file_get_contents($sourceFile));
-                }
+                Storage::disk('public')->put($imagePath, file_get_contents($sourceFile));
             }
 
             Menu::updateOrCreate(
