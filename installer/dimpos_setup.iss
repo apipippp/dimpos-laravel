@@ -69,6 +69,6 @@ Name: "{autodesktop}\DimPOS — Kasir Cemil.Land"; Filename: "{app}\DimPOS.exe";
 Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: string; ValueName: "DimPOS"; ValueData: """{app}\DimPOS.exe"""; Flags: uninsdeletevalue; Tasks: autorun
 
 [Run]
-Filename: "{app}\php\php.exe"; Parameters: "-c ""{app}\php\php.ini"" artisan storage:link --no-interaction"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; StatusMsg: "Menghubungkan folder gambar menu..."
+Filename: "{app}\php\php.exe"; Parameters: "-c ""{app}\php\php.ini"" artisan storage:link --force --no-interaction"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; StatusMsg: "Menghubungkan folder gambar menu..."
 Filename: "{app}\php\php.exe"; Parameters: "-c ""{app}\php\php.ini"" artisan optimize:clear --no-interaction"; WorkingDir: "{app}"; Flags: runhidden waituntilterminated; StatusMsg: "Menyiapkan konfigurasi awal DimPOS..."
 Filename: "{app}\DimPOS.exe"; Description: "Jalankan DimPOS sekarang"; WorkingDir: "{app}"; Flags: nowait postinstall skipifsilent

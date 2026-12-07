@@ -237,4 +237,16 @@ class DimPosFlowTest extends TestCase
 
         $this->assertNotNull(Order::find($dlvId));
     }
+
+    public function test_public_storage_fallback_serves_menu_images_and_blocks_traversal(): void
+    {
+        $res = $this->get('/storage/menus/dimsum-mentai-original.png');
+        $res->assertOk();
+        $res->assertHeader('Content-Type', 'image/png');
+
+        $this->get('/storage/menus/tidak-ada.png')->assertNotFound();
+        $this->get('/storage/.gitignore')->assertNotFound();
+        $this->get('/storage/../../.env')->assertNotFound();
+        $this->get('/storage/..%2F..%2F.env')->assertNotFound();
+    }
 }
